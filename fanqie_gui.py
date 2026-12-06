@@ -75,7 +75,7 @@ except ImportError as e:
 DEFAULT_CHAPTERS_DIR = SCRIPT_DIR / "chapters"
 
 # --- 新手引导 ---
-GH_URL = "https://github.com/rockbenben/fanqie-publisher"
+GH_URL = "https://github.com/niannianmao/fanqie-uploader"
 ONBOARD_STEP_NAMES = ["登录", "选作品", "选章节文件夹", "上传/修改"]
 _CIRCLED = ["①", "②", "③", "④"]
 # 引导栏与章节预览抢高度的三个阈值，写在一起，别散落成 900/800/860 三个
@@ -208,30 +208,32 @@ SECTION_HELP = {
 }
 
 # ---------------------------------------------------------------------------
-# 视觉规范：稿纸与番茄（Manuscript & Tomato）
-#   番茄红 = 品牌与主行动；排期橙 = 一切与"时间/连载节奏"有关的元素。
-#   单一暖白底 + 发丝描边卡片，避免 ttk 标签底色错配，也避开奶油+衬线的套路观感。
+# 视觉规范：暗夜星靛工作台（Nocturnal Slate & Indigo Studio）
+#   三层深色明度层次：深邃底布 (#0B1120) → 浮起卡片 (#162033) → 内凹输入/表格 (#0F172A)
+#   星靛蓝 (#6366F1 / #818CF8) = 主行动与核心焦点；天青 (#06B6D4 / #22D3EE) = 排期与连载节奏。
 # ---------------------------------------------------------------------------
-CLR_BASE     = "#FCFBF9"   # 全局暖白底（画布与卡片同色，靠描边分区）
-CLR_FIELD    = "#FFFFFF"   # 输入框/文本面板
-CLR_INK      = "#241F1A"   # 主文字
-CLR_INK_SOFT = "#6E675D"   # 次要文字 / 说明
-CLR_HAIRLINE = "#E2DBCF"   # 发丝分隔线 / 卡片描边
-CLR_TOMATO   = "#D8402B"   # 番茄红：品牌带 + 主按钮 + 当前步骤
-CLR_TOMATO_D = "#B02E1D"   # 番茄红按下 / 链接
-CLR_SCHED    = "#E5822A"   # 排期橙：排期 / 定时 / 进度（连载节奏）
-CLR_SCHED_D  = "#C0691A"
-# 排期橙的正文变体：CLR_SCHED 在暖白底上只有 2.69:1，当正文用读不清。
-# 这个值同色相同饱和、只压低明度，实测 4.58:1 过 WCAG AA(4.5)。
-# 平台状态/倒计时这类小字状态用它，别直接用 CLR_SCHED。
-CLR_SCHED_TX = "#C44E00"
-CLR_BTN_BG   = "#F0ECE4"   # 普通按钮底
-CLR_TAB_BG   = "#EDE8DF"   # 未选中的标签页底
-CLR_TIP_BG   = "#2A2622"   # tooltip 深色底
-CLR_OK       = "#2E7D46"   # 已登录 / 完成
-CLR_WARN     = "#C0392B"   # 未登录 / 错误
-CLR_BRAND_TX = "#FFFFFF"   # 品牌带主文字
-CLR_BRAND_SUB = "#F7CDC2"  # 品牌带次要文字 / 链接
+CLR_BASE      = "#0B1120"   # 最底层深色画布
+CLR_SURFACE   = "#162033"   # 卡片 / 选项卡面板 / 弹窗表面
+CLR_HEADER    = "#111827"   # 顶部导航栏底色
+CLR_FIELD     = "#0F172A"   # 输入框 / 表格 / 日志控制台底色
+CLR_INK       = "#F1F5F9"   # 主文字（高对比冷白）
+CLR_INK_SOFT  = "#94A3B8"   # 次要文字 / 说明
+CLR_HAIRLINE  = "#293548"   # 发丝分隔线 / 卡片描边
+CLR_TOMATO    = "#6366F1"   # 星靛蓝：主按钮 + 焦点装饰条
+CLR_TOMATO_D  = "#818CF8"   # 亮靛蓝：深色底上的链接 / 选中态文字
+CLR_ACCENT_P  = "#4F46E5"   # 主按钮悬停/按下深靛
+CLR_SCHED     = "#06B6D4"   # 天青色：排期 / 定时 / 进度条
+CLR_SCHED_D   = "#22D3EE"   # 亮青色：深色底上的标题与强调
+CLR_SCHED_TX  = "#38BDF8"   # 天空蓝：状态/倒计时正文（深色底高可读）
+CLR_BTN_BG    = "#1E293B"   # 普通扁平按钮底
+CLR_BTN_HOV   = "#283548"   # 按钮悬停底
+CLR_BTN_ACT   = "#334155"   # 按钮按下底
+CLR_TAB_BG    = "#111827"   # 未选中选项卡底
+CLR_TIP_BG    = "#020617"   # tooltip 极深底
+CLR_OK        = "#34D399"   # 翡翠绿：已登录 / 完成
+CLR_WARN      = "#FB7185"   # 珊瑚红：未登录 / 错误 / 警告
+CLR_BRAND_TX  = "#FFFFFF"   # 品牌/主按钮纯白文字
+CLR_BRAND_SUB = "#C7D2FE"   # 浅靛辅助文字
 
 
 # 高 DPI 支持 (Windows)
@@ -450,31 +452,15 @@ class FanqieGUI:
 
     def __init__(self):
         self.root = tk.Tk()
-        self.root.title("番茄作家 · 连载发布工作台")
-        # 首次尺寸按屏幕来算：写死 1280x980 时，1366×768 的笔记本会得到一个比屏幕
-        # 还高的窗口，标题栏被顶出屏幕外、底部按钮压在任务栏下面，两头都够不着。
+        self.root.title("Fanqie Studio · 番茄连载发布工作台")
         self.root.update_idletasks()
         _sw, _sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
-        # 上限 1400 是按**版式的自然宽度**定的，不是按某块屏幕：选项行需 534px，
-        # 双栏卡片与预览行到 1400 已经宽松，再宽主要是加空白。大屏用户拖一下
-        # 就行，而开箱就占满屏幕对小桌面是冒犯。减 80 给边框：1366 的本子
-        # 算出 1286，不比旧值差。下限 1000 与 minsize 一致。
-        _w = max(1000, min(1400, _sw - 80))
-        # 下限 680 与 minsize 一致；预留 100 给任务栏+标题栏。
-        # 原来是 max(560, _sh-120)，1366x768 的笔记本上算出 648 —— 开箱即「看不到任何章节预览」。
-        _h = max(680, min(980, _sh - 100))
+        _w = max(1120, min(1460, _sw - 80))
+        _h = max(700, min(920, _sh - 100))
         _sx = max(0, (_sw - _w) // 2)
         _sy = max(0, (_sh - _h) // 3)
         self.root.geometry(f"{_w}x{_h}+{_sx}+{_sy}")
-        # 高度下限按「预览至少看得见」定，不是随手写的：固定区域（页眉+引导栏+
-        # 双栏卡片+行动条）加起来比一屏还多，而「上传前确认要发哪些章」是
-        # 不可逆操作前唯一的复核环节。
-        # 实测：1366×768 的本子按 680 开窗、引导栏展开时，预览区只剩 10px，
-        # 连「总计 N 章」都看不见。现在靠两件事把它拿回来：① 各处留白收紧
-        # （约 30px）；② 窗口太矮时引导栏自动收起（见 _fit_guidance_to_height，
-        # 再省 GUIDE_H_PX - GUIDE_STUB_PX ≈ 54px）。这里不再写「固定区域约多少
-        # px」——那个数会被下一次的改版推翻，而上面那句是量出来的。
-        self.root.minsize(1000, 680)
+        self.root.minsize(1040, 660)
 
         self.worker = AsyncWorker()
         self.worker.start()
@@ -536,34 +522,30 @@ class FanqieGUI:
     # 视觉主题
     # -----------------------------------------------------------------------
     def _install_check_indicator(self, style):
-        """把勾选框的指示器换成对勾。
-
-        clam 主题自带的指示器在选中态画的是一个 **✗**（叉），语义上像"否定/
-        删除"，勾上反而像被划掉。这里用三张自绘小图替换 indicator 元素：
-        未选=空框、选中=番茄红对勾、禁用=灰框。
-        图必须挂在实例上保持引用，否则会被 GC 回收、控件变空白。
-        """
-        box, pad = 16, 2          # 16px 见方，留 2px 描边余量
+        """自定义暗色圆角质感勾选框：未选=深蓝空框，选中=星靛实心+白色对勾。"""
+        box, pad = 16, 2
         def mk(checked, disabled=False):
             img = tk.PhotoImage(width=box, height=box)
-            edge = CLR_HAIRLINE if not disabled else "#EFEAE1"
-            fill = "#FFFFFF" if not disabled else "#F5F1EA"
+            if disabled:
+                edge = "#293548"
+                fill = "#334155" if checked else "#111827"
+            else:
+                edge = CLR_TOMATO if checked else "#475569"
+                fill = CLR_TOMATO if checked else CLR_FIELD
             img.put(fill, to=(0, 0, box, box))
-            # 描边
             for i in range(box):
                 img.put(edge, to=(i, 0, i + 1, 1))
                 img.put(edge, to=(i, box - 1, i + 1, box))
                 img.put(edge, to=(0, i, 1, i + 1))
                 img.put(edge, to=(box - 1, i, box, i + 1))
             if checked:
-                c = CLR_TOMATO if not disabled else "#B9B2A6"
-                # 对勾：左下短笔下行 + 右上长笔上行，笔宽 3px 才看得清
-                for k in range(4):          # 左下短笔
-                    x, y = 3 + k, 6 + k
-                    img.put(c, to=(x, y, x + 3, y + 3))
-                for k in range(6):          # 右上长笔
-                    x, y = 6 + k, 9 - k
-                    img.put(c, to=(x, y, x + 3, y + 3))
+                c = "#FFFFFF" if not disabled else "#94A3B8"
+                for k in range(4):
+                    x, y = 3 + k, 7 + k
+                    img.put(c, to=(x, y, x + 2, y + 2))
+                for k in range(6):
+                    x, y = 6 + k, 10 - k
+                    img.put(c, to=(x, y, x + 2, y + 2))
             return img
 
         self._chk_imgs = (mk(False), mk(True), mk(False, True), mk(True, True))
@@ -580,15 +562,14 @@ class FanqieGUI:
                                            "children": [
                         ("Checkbutton.label", {"sticky": "nswe"})]})]})])
         except tk.TclError:
-            pass      # 元素已存在或主题不支持：保持默认外观，不影响功能
+            pass
 
     def _setup_style(self):
-        """套用 clam 主题 + 稿纸与番茄配色体系。所有控件底色统一为 CLR_BASE，
-        卡片靠发丝描边分区，避免 ttk 标签在不同底色上出现色块错配。"""
+        """套用 clam 主题 + 暗夜星靛工作台（Nocturnal Slate & Indigo）三层深色体系。"""
         import tkinter.font as tkfont
         style = ttk.Style(self.root)
         try:
-            style.theme_use("clam")  # 仅 clam 允许完整改色
+            style.theme_use("clam")
         except tk.TclError:
             pass
         fams = set(tkfont.families())
@@ -597,155 +578,189 @@ class FanqieGUI:
              if f in fams), "TkDefaultFont")
         ff = self._ff
 
-        base_sz = 10  # 界面主字号（原 9 偏小，操作区读起来吃力）
+        base_sz = 10
         self.root.configure(background=CLR_BASE)
-        style.configure(".", background=CLR_BASE, foreground=CLR_INK,
+        style.configure(".", background=CLR_SURFACE, foreground=CLR_INK,
                         font=(ff, base_sz))
-        style.configure("TFrame", background=CLR_BASE)
-        style.configure("TLabel", background=CLR_BASE, foreground=CLR_INK,
+        style.configure("TFrame", background=CLR_SURFACE)
+        style.configure("Canvas.TFrame", background=CLR_BASE)
+        style.configure("Header.TFrame", background=CLR_HEADER)
+        style.configure("Header.TLabel", background=CLR_HEADER,
+                        foreground=CLR_INK, font=(ff, base_sz))
+        style.configure("TLabel", background=CLR_SURFACE, foreground=CLR_INK,
                         font=(ff, base_sz))
-        style.configure("TCheckbutton", background=CLR_BASE, foreground=CLR_INK,
+        style.configure("TCheckbutton", background=CLR_SURFACE, foreground=CLR_INK,
                         font=(ff, base_sz))
         style.map("TCheckbutton",
-                  background=[("active", CLR_BASE)],
-                  foreground=[("selected", CLR_INK)])
+                  background=[("active", CLR_SURFACE)],
+                  foreground=[("selected", CLR_INK), ("disabled", "#64748B")])
         self._install_check_indicator(style)
-        style.configure("TRadiobutton", background=CLR_BASE, foreground=CLR_INK,
+        style.configure("TRadiobutton", background=CLR_SURFACE, foreground=CLR_INK,
+                        indicatorbackground=CLR_FIELD, indicatorforeground=CLR_TOMATO,
                         font=(ff, base_sz))
         style.map("TRadiobutton",
-                  background=[("active", CLR_BASE)],
-                  foreground=[("selected", CLR_TOMATO_D)])
-        # 操作模式单选：核心决策，字号加大 + 选中番茄红
-        style.configure("Mode.TRadiobutton", background=CLR_BASE,
-                        foreground=CLR_INK, font=(ff, 13))
+                  background=[("active", CLR_SURFACE)],
+                  foreground=[("selected", CLR_SCHED_D), ("disabled", "#64748B")],
+                  indicatorbackground=[("selected", CLR_TOMATO), ("active", CLR_BTN_BG)])
+        # 操作模式单选
+        style.configure("Mode.TRadiobutton", background=CLR_SURFACE,
+                        foreground=CLR_INK, indicatorbackground=CLR_FIELD,
+                        font=(ff, 11, "bold"))
         style.map("Mode.TRadiobutton",
-                  background=[("active", CLR_BASE)],
-                  foreground=[("selected", CLR_TOMATO_D)])
+                  background=[("active", CLR_SURFACE)],
+                  foreground=[("selected", CLR_SCHED_D), ("disabled", "#64748B")],
+                  indicatorbackground=[("selected", CLR_TOMATO), ("active", CLR_BTN_BG)])
 
         # 输入类
         for s in ("TEntry", "TCombobox", "TSpinbox"):
-            style.configure(s, fieldbackground=CLR_FIELD, background=CLR_FIELD,
-                            bordercolor=CLR_HAIRLINE, foreground=CLR_INK,
-                            arrowcolor=CLR_INK_SOFT, padding=3, font=(ff, base_sz))
-        style.map("TCombobox", fieldbackground=[("readonly", CLR_FIELD)],
-                  foreground=[("readonly", CLR_INK)])
+            style.configure(s, fieldbackground=CLR_FIELD, background=CLR_BTN_BG,
+                            bordercolor=CLR_HAIRLINE, lightcolor=CLR_HAIRLINE,
+                            darkcolor=CLR_HAIRLINE, foreground=CLR_INK,
+                            insertcolor=CLR_INK, arrowcolor=CLR_INK_SOFT,
+                            selectbackground=CLR_TOMATO, selectforeground="#FFFFFF",
+                            padding=4, font=(ff, base_sz))
+        style.map("TEntry",
+                  fieldbackground=[("readonly", CLR_FIELD), ("disabled", "#111827")],
+                  foreground=[("readonly", CLR_INK), ("disabled", "#64748B")],
+                  bordercolor=[("focus", CLR_TOMATO)])
+        style.map("TCombobox",
+                  fieldbackground=[("readonly", CLR_FIELD), ("disabled", "#111827")],
+                  foreground=[("readonly", CLR_INK), ("disabled", "#64748B")],
+                  bordercolor=[("focus", CLR_TOMATO)])
+        style.map("TSpinbox",
+                  fieldbackground=[("disabled", "#111827")],
+                  foreground=[("disabled", "#64748B")],
+                  bordercolor=[("focus", CLR_TOMATO)])
         self.root.option_add("*TCombobox*Listbox.font", (ff, base_sz))
+        self.root.option_add("*TCombobox*Listbox.background", CLR_SURFACE)
+        self.root.option_add("*TCombobox*Listbox.foreground", CLR_INK)
+        self.root.option_add("*TCombobox*Listbox.selectBackground", CLR_TOMATO)
+        self.root.option_add("*TCombobox*Listbox.selectForeground", "#FFFFFF")
 
-        # 普通按钮：扁平 + 发丝描边
+        # 暗色滚动条
+        style.configure("TScrollbar", background=CLR_BTN_BG, troughcolor=CLR_FIELD,
+                        bordercolor=CLR_FIELD, arrowcolor=CLR_INK_SOFT,
+                        lightcolor=CLR_BTN_BG, darkcolor=CLR_BTN_BG)
+        style.map("TScrollbar",
+                  background=[("active", CLR_BTN_ACT), ("pressed", CLR_TOMATO)])
+
+        # 普通按钮：深邃板岩扁平按钮
         style.configure("TButton", background=CLR_BTN_BG, foreground=CLR_INK,
                         bordercolor=CLR_HAIRLINE, relief="flat",
-                        padding=(11, 6), font=(ff, base_sz))
+                        padding=(11, 5), font=(ff, base_sz))
         style.map("TButton",
-                  background=[("active", "#E7E1D7"), ("pressed", "#DCD5C9"),
-                              ("disabled", "#F3F1EC")],
-                  foreground=[("disabled", "#B8B2A8")])
-        # 主行动按钮：唯一的番茄红实心
+                  background=[("active", CLR_BTN_HOV), ("pressed", CLR_BTN_ACT),
+                              ("disabled", "#111827")],
+                  foreground=[("disabled", "#475569")],
+                  bordercolor=[("active", "#475569")])
+        # 导航栏小按钮
+        style.configure("Nav.TButton", background=CLR_BTN_BG, foreground=CLR_INK,
+                        bordercolor=CLR_HAIRLINE, relief="flat",
+                        padding=(10, 4), font=(ff, 9))
+        style.map("Nav.TButton",
+                  background=[("active", CLR_BTN_HOV), ("pressed", CLR_BTN_ACT),
+                              ("disabled", "#111827")],
+                  foreground=[("disabled", "#475569")])
+        # 主行动按钮：醒目星靛蓝实心
         style.configure("Primary.TButton", background=CLR_TOMATO,
                         foreground=CLR_BRAND_TX, bordercolor=CLR_TOMATO,
-                        relief="flat", padding=(20, 8), font=(ff, 11, "bold"))
+                        relief="flat", padding=(18, 10), font=(ff, 11, "bold"))
         style.map("Primary.TButton",
-                  background=[("active", CLR_TOMATO_D), ("pressed", CLR_TOMATO_D),
-                              ("disabled", "#E6B6AC")],
-                  foreground=[("disabled", "#FCEEEA")])
-        # 图标按钮：单字形放大 + 留白，避免显得太小、点不准
-        style.configure("Icon.TButton", font=(ff, 14), padding=(10, 4))
+                  background=[("active", CLR_ACCENT_P), ("pressed", "#4338CA"),
+                              ("disabled", "#1E293B")],
+                  foreground=[("disabled", "#64748B")],
+                  bordercolor=[("disabled", "#1E293B")])
+        # 图标按钮
+        style.configure("Icon.TButton", background=CLR_BTN_BG, foreground=CLR_INK,
+                        bordercolor=CLR_HAIRLINE, font=(ff, 13), padding=(8, 3))
         style.map("Icon.TButton",
-                  background=[("active", "#E7E1D7"), ("pressed", "#DCD5C9")])
-        # emoji 图标（📖📂💾）在 YaHei 里回退到 Segoe UI Emoji，字形基线偏低、
-        # 看着"下沉"；单给一档：底部多留白把字形顶上来，与 ↻ 等符号视觉居中对齐。
-        style.configure("EmojiIcon.TButton", font=(ff, 14), padding=(10, 0, 10, 12))
+                  background=[("active", CLR_BTN_HOV), ("pressed", CLR_BTN_ACT)])
+        style.configure("EmojiIcon.TButton", background=CLR_BTN_BG, foreground=CLR_INK,
+                        bordercolor=CLR_HAIRLINE, font=(ff, 12), padding=(8, 1, 8, 8))
         style.map("EmojiIcon.TButton",
-                  background=[("active", "#E7E1D7"), ("pressed", "#DCD5C9")])
+                  background=[("active", CLR_BTN_HOV), ("pressed", CLR_BTN_ACT)])
 
-        # 选项卡条右端的次要动作（导出日志）：比普通按钮矮一档，塞得进标签行
-        style.configure("TabAction.TButton", font=(ff, 9), padding=(9, 3))
+        # 选项卡条右端的次要动作（导出日志）
+        style.configure("TabAction.TButton", background=CLR_BTN_BG, foreground=CLR_INK,
+                        bordercolor=CLR_HAIRLINE, font=(ff, 9), padding=(10, 3))
         style.map("TabAction.TButton",
-                  background=[("active", "#E7E1D7"), ("pressed", "#DCD5C9")])
+                  background=[("active", CLR_BTN_HOV), ("pressed", CLR_BTN_ACT)])
 
-        # 维护/诊断按钮（次级行动）：比普通按钮小一档，字也小一号。
-        # 主按钮是唯一的红底实心，这排按钮若还用普通 TButton 的深底描边，
-        # 五个按钮看上去一样重——新手分不出哪个是日常流程、哪个是出问题时
-        # 才用的那一组。缩小一号 + 浅底，注意力自然回到左边那颗主按钮上。
+        # 维护/诊断工具栏按钮
         style.configure("Tool.TButton", background=CLR_BTN_BG,
-                        foreground=CLR_INK_SOFT, bordercolor=CLR_HAIRLINE,
-                        relief="flat", padding=(9, 4), font=(ff, 9))
+                        foreground="#CBD5E1", bordercolor=CLR_HAIRLINE,
+                        relief="flat", padding=(11, 5), font=(ff, 9))
         style.map("Tool.TButton",
-                  background=[("active", "#E7E1D7"), ("pressed", "#DCD5C9"),
-                              ("disabled", "#F3F1EC")],
-                  foreground=[("active", CLR_INK), ("disabled", "#B8B2A8")])
+                  background=[("active", CLR_BTN_HOV), ("pressed", CLR_BTN_ACT),
+                              ("disabled", "#111827")],
+                  foreground=[("active", "#FFFFFF"), ("disabled", "#475569")],
+                  bordercolor=[("active", CLR_SCHED)])
 
-        # 引导栏的「下一步」按钮：番茄红描边 + 红字，不做成红实心。
-        # 实心红只留给底部那颗主按钮——两颗红实心并排，用户会分不清哪颗
-        # 才是「正式开始」，反而把主行动稀释了。描边红同样醒目，一眼能看出
-        # 它是引导区里的那颗、点了就做当前这一步。
-        style.configure("Guide.TButton", background=CLR_BASE,
-                        foreground=CLR_TOMATO_D, bordercolor=CLR_TOMATO,
-                        relief="flat", borderwidth=1, padding=(13, 5),
-                        font=(ff, 10, "bold"))
+        # 引导栏「下一步」按钮：天青描边 + 亮青文字
+        style.configure("Guide.TButton", background=CLR_SURFACE,
+                        foreground=CLR_SCHED_D, bordercolor=CLR_SCHED,
+                        relief="flat", borderwidth=1, padding=(11, 4),
+                        font=(ff, 9, "bold"))
         style.map("Guide.TButton",
-                  background=[("active", "#FBEAE6"), ("pressed", "#F7DCD6"),
-                              ("disabled", CLR_BASE)],
-                  foreground=[("disabled", "#BFB8AD")],
+                  background=[("active", "#0F293A"), ("pressed", "#164E63"),
+                              ("disabled", CLR_SURFACE)],
+                  foreground=[("disabled", "#475569")],
                   bordercolor=[("disabled", CLR_HAIRLINE)])
-        # 同一颗按钮在「收起后的细条」里用的小一档版本：那条本来就只有一行，
-        # 用大按钮会把细条撑高十几像素——那十几像素是从章节预览区里抢的
-        # （预览是上传前唯一的复核环节，矮屏上只剩一条缝）。
-        style.configure("GuideSlim.TButton", background=CLR_BASE,
-                        foreground=CLR_TOMATO_D, bordercolor=CLR_TOMATO,
+        style.configure("GuideSlim.TButton", background=CLR_SURFACE,
+                        foreground=CLR_SCHED_D, bordercolor=CLR_SCHED,
                         relief="flat", borderwidth=1, padding=(9, 2),
                         font=(ff, 9, "bold"))
         style.map("GuideSlim.TButton",
-                  background=[("active", "#FBEAE6"), ("pressed", "#F7DCD6"),
-                              ("disabled", CLR_BASE)],
-                  foreground=[("disabled", "#BFB8AD")],
+                  background=[("active", "#0F293A"), ("pressed", "#164E63"),
+                              ("disabled", CLR_SURFACE)],
+                  foreground=[("disabled", "#475569")],
                   bordercolor=[("disabled", CLR_HAIRLINE)])
 
         # 卡片 / 标题
-        style.configure("Card.TFrame", background=CLR_BASE,
+        style.configure("Card.TFrame", background=CLR_SURFACE,
                         bordercolor=CLR_HAIRLINE, relief="solid", borderwidth=1)
-        style.configure("Sec.TLabel", background=CLR_BASE, foreground=CLR_INK,
-                        font=(ff, 11, "bold"))
-        style.configure("SecSched.TLabel", background=CLR_BASE,
-                        foreground=CLR_SCHED_D, font=(ff, 11, "bold"))
-        style.configure("Cap.TLabel", background=CLR_BASE,
+        style.configure("Sec.TLabel", background=CLR_SURFACE, foreground=CLR_INK,
+                        font=(ff, 10, "bold"))
+        style.configure("SecSched.TLabel", background=CLR_SURFACE,
+                        foreground=CLR_SCHED_D, font=(ff, 10, "bold"))
+        style.configure("Cap.TLabel", background=CLR_SURFACE,
                         foreground=CLR_INK_SOFT, font=(ff, 9))
 
         # 章节预览与明细表格
         style.configure("Treeview", background=CLR_FIELD, fieldbackground=CLR_FIELD,
-                        foreground=CLR_INK, rowheight=26, font=(ff, 9),
+                        foreground=CLR_INK, rowheight=27, font=(ff, 9),
                         borderwidth=0)
-        style.configure("Treeview.Heading", background="#EFECE6", foreground=CLR_INK,
-                        font=(ff, 9, "bold"), padding=(6, 5), relief="flat")
-        style.map("Treeview", background=[("selected", "#FDECE8")],
-                  foreground=[("selected", CLR_INK)])
+        style.configure("Treeview.Heading", background="#1E293B", foreground="#E2E8F0",
+                        font=(ff, 9, "bold"), padding=(8, 6), relief="flat",
+                        bordercolor=CLR_HAIRLINE)
+        style.map("Treeview.Heading",
+                  background=[("active", "#283548")])
+        style.map("Treeview", background=[("selected", "#312E81")],
+                  foreground=[("selected", "#FFFFFF")])
 
-        # 选项卡（章节预览 / 运行日志）
+        # 选项卡（章节预览 / 远程分卷 / 运行日志）
         style.configure("TNotebook", background=CLR_BASE, borderwidth=0,
-                        tabmargins=(2, 4, 2, 0))
+                        tabmargins=(0, 0, 2, 0))
         style.configure("TNotebook.Tab", background=CLR_TAB_BG,
-                        foreground=CLR_INK_SOFT, padding=(16, 7), font=(ff, 10))
+                        foreground=CLR_INK_SOFT, bordercolor=CLR_HAIRLINE,
+                        padding=(16, 8), font=(ff, 10))
         style.map("TNotebook.Tab",
-                  background=[("selected", CLR_BASE)],
-                  foreground=[("selected", CLR_TOMATO_D)])
+                  background=[("selected", CLR_SURFACE), ("active", "#1A2538")],
+                  foreground=[("selected", CLR_SCHED_D), ("active", CLR_INK)])
 
-        # 进度条：排期橙（连载节奏）
+        # 进度条：天青色流光感
         style.configure("Horizontal.TProgressbar", background=CLR_SCHED,
-                        troughcolor="#ECE6DC", bordercolor=CLR_HAIRLINE,
+                        troughcolor=CLR_FIELD, bordercolor=CLR_HAIRLINE,
                         lightcolor=CLR_SCHED, darkcolor=CLR_SCHED)
 
     # -----------------------------------------------------------------------
     # UI 构建
     # -----------------------------------------------------------------------
     def _card(self, parent, title, help_key=None, sched=False):
-        """带发丝描边的分区卡片。返回 (卡片外框, 内容区)；把控件塞进内容区。
-
-        卡片的上下留白只留够呼吸的量：这些像素是从章节预览的高度里扣的，
-        窗口高度下限 680 时预览区只剩一条缝（见 __init__ 里的说明）。
-        """
+        """带发丝描边与顶部左侧光条的暗色卡片。返回 (卡片外框, 内容区)。"""
         card = ttk.Frame(parent, style="Card.TFrame")
         head = ttk.Frame(card)
-        head.pack(fill="x", padx=12, pady=(6, 1))
-        # 标题前的细色条：统一各卡片的结构感；橙=计时（与进度条同色），红=主流程
+        head.pack(fill="x", padx=12, pady=(8, 3))
         tk.Frame(head, width=3, background=CLR_SCHED if sched else CLR_TOMATO
                  ).pack(side="left", fill="y", padx=(0, 8))
         ttk.Label(head, text=title,
@@ -754,15 +769,11 @@ class FanqieGUI:
         if help_key:
             self._add_help(head, help_key)
         body = ttk.Frame(card)
-        body.pack(fill="both", expand=True, padx=12, pady=(1, 7))
+        body.pack(fill="both", expand=True, padx=12, pady=(2, 9))
         return card, body
 
     def _attach_tooltip(self, widget, text):
-        """给控件加悬停提示（图标按钮无文字时用来说明用途）。
-
-        text 可传字符串，或传一个返回字符串的函数——内容随状态变化时（如路径框
-        显示当前完整路径）用后者，悬停那一刻才取值。
-        """
+        """给控件加悬停提示（暗夜极深底 + 靛蓝描边）。"""
         state = {"tip": None}
 
         def show(_):
@@ -776,12 +787,14 @@ class FanqieGUI:
             tw = tk.Toplevel(widget)
             tw.wm_overrideredirect(True)
             tw.wm_geometry(f"+{x}+{y}")
+            tw.configure(background=CLR_HAIRLINE)
             try:
                 tw.attributes("-topmost", True)
             except tk.TclError:
                 pass
-            tk.Label(tw, text=msg, background=CLR_TIP_BG, foreground=CLR_BRAND_TX,
-                     font=(self._ff, 9), padx=7, pady=3).pack()
+            tk.Label(tw, text=msg, background=CLR_TIP_BG, foreground=CLR_INK,
+                     font=(self._ff, 9), padx=9, pady=5, justify="left").pack(
+                         padx=1, pady=1)
             state["tip"] = tw
 
         def hide(_=None):
@@ -794,146 +807,155 @@ class FanqieGUI:
         widget.bind("<Destroy>", hide)
 
     def _build_header(self):
-        """页眉：番茄红字标（不再用整条色带）+ 顶层链接 + 账号工具行，
-        底部一条发丝线与内容分隔。
-
-        字标与账号行**没有**合并成一行：合并后这一行需要约 1100px，而窗口
-        最小宽度 1000px（内容区 976px）放不下——实测 1000px 时「❓ 帮助」
-        被挤没、「GitHub ↗」被切掉一半。宁可多占一行，也不能把入口裁掉。
-        """
+        """顶部极简单行导航栏：品牌标识 + 账号切换器 + 帮助/仓库链接。"""
         ff = self._ff
-        header = ttk.Frame(self.root)
-        header.pack(fill="x", padx=12, pady=(6, 0))
+        header = ttk.Frame(self.root, style="Header.TFrame")
+        header.pack(side="top", fill="x")
 
-        row = ttk.Frame(header)
-        row.pack(fill="x")
-        brand = ttk.Frame(row)
+        inner = ttk.Frame(header, style="Header.TFrame")
+        inner.pack(fill="x", padx=16, pady=9)
+
+        # 左侧品牌标识
+        brand = ttk.Frame(inner, style="Header.TFrame")
         brand.pack(side="left")
-        ttk.Label(brand, text="番茄作家 · 连载发布工作台",
-                  foreground=CLR_INK, font=(ff, 14, "bold")).pack(side="left")
-        links = ttk.Frame(row)
+        ttk.Label(brand, text="◆", style="Header.TLabel",
+                  foreground=CLR_SCHED_D, font=(ff, 14, "bold")).pack(
+                      side="left", padx=(0, 7))
+        ttk.Label(brand, text="Fanqie Studio", style="Header.TLabel",
+                  foreground=CLR_INK, font=(ff, 13, "bold")).pack(side="left")
+        ttk.Label(brand, text="番茄连载发布工作台", style="Header.TLabel",
+                  foreground=CLR_INK_SOFT, font=(ff, 9)).pack(
+                      side="left", padx=(10, 0), pady=(2, 0))
+
+        # 右侧链接
+        links = ttk.Frame(inner, style="Header.TFrame")
         links.pack(side="right")
-        gh = ttk.Label(links, text="GitHub ↗", foreground=CLR_TOMATO_D,
-                       cursor="hand2", font=(ff, 9, "underline"))
+        gh = ttk.Label(links, text="GitHub ↗", style="Header.TLabel",
+                       foreground=CLR_TOMATO_D, cursor="hand2",
+                       font=(ff, 9, "underline"))
         gh.pack(side="right")
         gh.bind("<Button-1>", lambda _: webbrowser.open(GH_URL))
-        hlp = ttk.Label(links, text="❓ 帮助", foreground=CLR_TOMATO_D,
-                        cursor="hand2", font=(ff, 9))
+        hlp = ttk.Label(links, text="❓ 帮助", style="Header.TLabel",
+                        foreground=CLR_INK_SOFT, cursor="hand2", font=(ff, 9))
         hlp.pack(side="right", padx=(0, 14))
         hlp.bind("<Button-1>", lambda _: self._show_welcome())
 
-        bar = ttk.Frame(header)
-        bar.pack(fill="x", pady=(4, 6))
-        ttk.Label(bar, text="账号").pack(side="left")
+        # 竖分隔线
+        tk.Frame(inner, width=1, background=CLR_HAIRLINE).pack(
+            side="right", fill="y", padx=(12, 14), pady=2)
+
+        # 中右：紧凑账号区
+        acct_bar = ttk.Frame(inner, style="Header.TFrame")
+        acct_bar.pack(side="right")
+        ttk.Label(acct_bar, text="账号", style="Header.TLabel",
+                  foreground=CLR_INK_SOFT, font=(ff, 9)).pack(side="left")
         self.account_var = tk.StringVar()
         self.cmb_account = ttk.Combobox(
-            bar, textvariable=self.account_var, state="readonly", width=16)
-        self.cmb_account.pack(side="left", padx=6)
+            acct_bar, textvariable=self.account_var, state="readonly", width=13)
+        self.cmb_account.pack(side="left", padx=(6, 6))
         self.cmb_account.bind("<<ComboboxSelected>>", self._on_account_selected)
-        self.btn_login = ttk.Button(bar, text="登录 / 新建", command=self._on_login)
+        self.btn_login = ttk.Button(
+            acct_bar, text="登录 / 新建", style="Nav.TButton",
+            command=self._on_login)
         self.btn_login.pack(side="left", padx=(0, 8))
-        self.lbl_auth = ttk.Label(bar, text="")
+        self.lbl_auth = ttk.Label(acct_bar, text="", style="Header.TLabel")
         self.lbl_auth.pack(side="left", padx=2)
-        self._add_help(bar, "账号", side="left")
+        self._add_help(acct_bar, "账号", side="left", style="Header.TLabel")
         self._refresh_account_list()
         self._refresh_auth_status()
 
-        # 与下方内容分隔的发丝线
+        # 导航栏底部发丝线
         tk.Frame(self.root, height=1, background=CLR_HAIRLINE).pack(
-            fill="x", padx=12)
+            side="top", fill="x")
 
     def _build_ui(self):
-        # --- 0. 主行动条：最先 pack，永远占住底部一条 ---
-        # pack 按调用顺序分配空间。先 pack 底栏（side="bottom"），窗口再矮也先
-        # 分到它那一条；之后的页眉/卡片/选项卡只能瓜分剩余空间。此前底栏排在
-        # cols 之后，窗口高度 < ~700px（如 1366×768 笔记本开 125% 缩放）时
-        # 「开始上传」会被整条挤出可视区，用户无路可点。
-        frm = ttk.Frame(self.root)
-        frm.pack(side="bottom", fill="x", padx=12, pady=(6, 8))
-        self.btn_upload = ttk.Button(
-            frm, text="开始上传", style="Primary.TButton", command=self._on_upload)
-        self.btn_upload.pack(side="left")
-        # 主行动与维护工具之间画一条竖发丝线。这四个按钮和主按钮同排、又都
-        # 是普通按钮时，一眼看过去就是「五个平级按钮」，新手分不出哪个是
-        # 日常流程、哪个是出问题时才用的。一条线加上次级样式就分得开了。
-        # 这里原先还有个「出问题时用」/「排错」的小标签，但它是多余的一层：
-        # 标签一占宽度，进度条就被挤没了（实测 1000px 窄窗口下从 80px
-        # 掉到 27px），而「什么时候用我」写在每颗按钮的悬停提示第一句里，
-        # 比一个分组标签管用，也不占地方。
-        # 分隔线比卡片描边深一档：卡片那圈发丝线是围一圈、有底色衬着才看得出，
-        # 这里是一条 1px 竖线孤零零夹在两个按钮之间，用同一个色等于看不见，
-        # 分组就白画了。
-        tk.Frame(frm, width=1, background="#C9BFAE").pack(
-            side="left", fill="y", padx=10, pady=3)
-        # 检查缺口：只读的体检，按「谁能修」分段（详见 _on_audit_gaps）
-        self.btn_audit = ttk.Button(
-            frm, text=BTN_AUDIT, style="Tool.TButton", command=self._on_audit_gaps)
-        self.btn_audit.pack(side="left", padx=(2, 0))
-        # 传函数而非字符串：文字随检测结果变，悬停那一刻现取，不用反复 bind
-        self._attach_tooltip(self.btn_audit, self._audit_tip)
-        self._refresh_audit_badge()      # 上次的检测结论先摆出来
-        # 修复排期：体检报出「排期顺序有错」之后的直接下一步。
-        # 放在「检查缺口」旁边而不是收进菜单 —— 报错之后的下一步就该
-        # 一眼看得见。
-        self.btn_fix_sched = ttk.Button(
-            frm, text=BTN_FIX_SCHED, style="Tool.TButton",
-            command=self._on_fix_schedule)
-        self.btn_fix_sched.pack(side="left", padx=(6, 0))
-        self._attach_tooltip(self.btn_fix_sched, TIP_FIX_SCHED)
-        # 章节重排与清空草稿箱这两项维护操作直接摆出来，不再收进「工具 ▾」下拉。
-        # 为两个条目做一个菜单，等于多一次点击、还把它们藏起来；而藏起来的代价
-        # 不只是麻烦——「检查缺口」报出未公开段错位之后，紧挨着的下一步正是
-        # 「章节重排」，两者本该并排可见。菜单项还挂不了 tooltip，说明只能做成
-        # 灰色副标题行，展开才看得到。
-        # 四个按钮的**先后顺序就是排查的顺序**：先查（检查缺口）→ 改时刻
-        # （修复排期）→ 改内容归属（章节重排）→ 清理（清空草稿箱）。
-        # 顺序乱了用户就得自己猜该先点哪个。
-        # （续排 keep_ahead 不在这里：它已经是「定时发布」模式下的「接着上次
-        # 往后排」勾选框，再开一个入口就是同一功能的第二条路径。）
-        self.btn_remap = ttk.Button(
-            frm, text=BTN_REMAP, style="Tool.TButton", command=self._on_tool_remap)
-        self.btn_remap.pack(side="left", padx=(6, 0))
-        self._attach_tooltip(self.btn_remap, TIP_REMAP)
-        self.btn_clean = ttk.Button(
-            frm, text=BTN_CLEAN, style="Tool.TButton",
-            command=self._on_tool_clean_drafts)
-        self.btn_clean.pack(side="left", padx=(6, 0))
-        self._attach_tooltip(self.btn_clean, TIP_CLEAN)
-        self.progress = ttk.Progressbar(frm, mode="determinate")
-        self.progress.pack(side="left", fill="x", expand=True, padx=12)
-        self.lbl_progress = ttk.Label(frm, text="")
-        self.lbl_progress.pack(side="left")
-
-        # --- 页眉：番茄红字标 + 账号工具行 ---
+        # --- 0. 顶部极简单行导航栏（品牌 + 账号 + 帮助/仓库） ---
         self._build_header()
 
-        # --- 新手引导：步骤轨 ---
-        self._build_guidance_bar()
+        # --- 1. 主体左右分栏容器：左侧配置控制台 + 右侧全高工作区 ---
+        main_pane = ttk.Frame(self.root, style="Canvas.TFrame")
+        main_pane.pack(side="top", fill="both", expand=True, padx=14, pady=(10, 12))
 
-        # --- 上部两栏：左=「发什么」（作品与章节 + 定时执行），右=「怎么发」（操作模式）---
-        # 两栏高度要尽量持平：整块 cols 是固定高度、不可滚动，它多占一像素，
-        # 下方章节预览/日志就少一像素。此前定时执行挂在右栏，定时发布模式下
-        # 右栏 485px、左栏 326px，白白抬高了 160px 的窗口下限。
-        cols = ttk.Frame(self.root)
-        cols.pack(fill="x", padx=12, pady=(2, 0))
-        cols.columnconfigure(0, weight=1, uniform="c")
-        cols.columnconfigure(1, weight=1, uniform="c")
-        self._acct_frame = cols  # 引导栏收起/展开的定位锚点（须在其上方）
-        left = ttk.Frame(cols)
-        left.grid(row=0, column=0, sticky="new", padx=(0, 6))
-        right = ttk.Frame(cols)
-        right.grid(row=0, column=1, sticky="new", padx=(6, 0))
+        # === 左侧栏：固定宽度控制台（顶部可滚配置区 + 底部固定主行动区） ===
+        sidebar = ttk.Frame(main_pane, style="Canvas.TFrame", width=442)
+        sidebar.pack(side="left", fill="y", padx=(0, 12))
+        sidebar.pack_propagate(False)
 
-        # --- 作品与章节（两者都在回答「发哪部作品的哪些文件」，合成一张卡）---
-        card, frm = self._card(left, "作品与章节", "作品与章节")
-        card.pack(fill="x")
-        frm_dir = frm  # 章节文件夹各行与作品行同卡
+        # 左侧栏底部固定主行动区（主按钮 + 进度条，永远可见）
+        action_card = ttk.Frame(sidebar, style="Card.TFrame")
+        action_card.pack(side="bottom", fill="x", pady=(8, 0))
+        action_inner = ttk.Frame(action_card)
+        action_inner.pack(fill="x", padx=12, pady=10)
+        self.btn_upload = ttk.Button(
+            action_inner, text="开始上传", style="Primary.TButton",
+            command=self._on_upload)
+        self.btn_upload.pack(fill="x")
+        prog_row = ttk.Frame(action_inner)
+        prog_row.pack(fill="x", pady=(8, 0))
+        self.progress = ttk.Progressbar(prog_row, mode="determinate")
+        self.progress.pack(side="left", fill="x", expand=True)
+        self.lbl_progress = ttk.Label(
+            prog_row, text="就绪", style="Cap.TLabel", width=8, anchor="e")
+        self.lbl_progress.pack(side="left", padx=(8, 0))
+
+        # 左侧栏可滚动配置区（小屏或展开多个筛选项时平滑滚动，绝不裁切控件）
+        sb_wrap = ttk.Frame(sidebar, style="Canvas.TFrame")
+        sb_wrap.pack(side="top", fill="both", expand=True)
+        self._sb_canvas = tk.Canvas(
+            sb_wrap, background=CLR_BASE, highlightthickness=0, borderwidth=0)
+        sb_scroll = ttk.Scrollbar(
+            sb_wrap, orient="vertical", command=self._sb_canvas.yview)
+        self._sb_inner = ttk.Frame(self._sb_canvas, style="Canvas.TFrame")
+        self._sb_win_id = self._sb_canvas.create_window(
+            (0, 0), window=self._sb_inner, anchor="nw")
+        self._sb_canvas.configure(yscrollcommand=sb_scroll.set)
+        self._sb_canvas.pack(side="left", fill="both", expand=True)
+
+        def _sync_sb_scroll(_=None):
+            self._sb_canvas.configure(scrollregion=self._sb_canvas.bbox("all"))
+            req_h = self._sb_inner.winfo_reqheight()
+            vis_h = self._sb_canvas.winfo_height()
+            if req_h > vis_h > 1:
+                if not sb_scroll.winfo_ismapped():
+                    sb_scroll.pack(side="right", fill="y", padx=(4, 0))
+            else:
+                if sb_scroll.winfo_ismapped():
+                    sb_scroll.pack_forget()
+
+        def _sync_sb_width(event):
+            self._sb_canvas.itemconfigure(self._sb_win_id, width=event.width)
+            _sync_sb_scroll()
+
+        self._sb_inner.bind("<Configure>", _sync_sb_scroll)
+        self._sb_canvas.bind("<Configure>", _sync_sb_width)
+
+        def _on_sb_wheel(event):
+            req_h = self._sb_inner.winfo_reqheight()
+            vis_h = self._sb_canvas.winfo_height()
+            if req_h > vis_h:
+                delta = -1 * int(event.delta / 120) if event.delta else 0
+                if delta:
+                    self._sb_canvas.yview_scroll(delta, "units")
+
+        self._sb_canvas.bind(
+            "<Enter>",
+            lambda _: self._sb_canvas.bind_all("<MouseWheel>", _on_sb_wheel))
+        self._sb_canvas.bind(
+            "<Leave>",
+            lambda _: self._sb_canvas.unbind_all("<MouseWheel>"))
+
+        # --- 左侧 1：新手引导步骤条 ---
+        self._build_guidance_bar(self._sb_inner)
+
+        # --- 左侧 2：作品与本地源 ---
+        card_book, frm = self._card(self._sb_inner, "作品与本地章节", "作品与章节")
+        card_book.pack(fill="x", pady=(0, 8))
+        self._acct_frame = card_book  # 引导栏收起/展开的定位锚点
+        frm_dir = frm
 
         # 作品行
         row_book = ttk.Frame(frm)
         row_book.pack(fill="x")
-        # 图标按钮先靠右占位，输入控件再填充中间；两行的动作按钮因此都在右侧
-        # 同一条竖线上（作品行 ↻📖 / 目录行 选择文件夹 ↻📂），不再一左一右各摆一个
         self.btn_open_manage = ttk.Button(
             row_book, text="📖", width=2, style="EmojiIcon.TButton",
             command=self._open_chapter_manage)
@@ -946,26 +968,23 @@ class FanqieGUI:
         self._attach_tooltip(self.btn_books, "刷新作品列表")
         self.book_var = tk.StringVar()
         self.cmb_book = ttk.Combobox(
-            row_book, textvariable=self.book_var, state="readonly", width=24)
+            row_book, textvariable=self.book_var, state="readonly", width=22)
         self.cmb_book.pack(side="left", fill="x", expand=True)
         self.cmb_book.bind("<<ComboboxSelected>>", lambda _: self._on_book_changed())
-        # 空下拉框看不出该做什么——先摆一句行动指引，刷新出列表后被真数据顶掉
         self.cmb_book.set(BOOK_PLACEHOLDER)
 
         # 章节文件夹：路径 + 浏览
         row1 = ttk.Frame(frm_dir)
-        row1.pack(fill="x", pady=(6, 0))
+        row1.pack(fill="x", pady=(7, 0))
         self.dir_var = tk.StringVar()
-        # 优先使用 config 中保存的路径，否则使用默认 chapters/
         DEFAULT_CHAPTERS_DIR.mkdir(exist_ok=True)
         saved_dir = self._cfg.get("chapters_dir", "")
         if saved_dir and Path(saved_dir).is_dir():
             self.dir_var.set(saved_dir)
         else:
             self.dir_var.set(str(DEFAULT_CHAPTERS_DIR))
-            if saved_dir:  # 保存的路径已失效，更新内存配置
+            if saved_dir:
                 self._cfg["chapters_dir"] = str(DEFAULT_CHAPTERS_DIR)
-        # 图标按钮先靠右占位，路径框再填充中间——否则长路径会把按钮挤出卡片
         btn_opendir = ttk.Button(
             row1, text="📂", width=2, style="EmojiIcon.TButton",
             command=self._open_chapters_dir)
@@ -974,25 +993,21 @@ class FanqieGUI:
         self.btn_reload_chapters = ttk.Button(
             row1, text="↻", width=2, style="Icon.TButton",
             command=self._reload_chapters)
-        self.btn_reload_chapters.pack(side="right", padx=(6, 6))
+        self.btn_reload_chapters.pack(side="right", padx=(5, 5))
         self._attach_tooltip(self.btn_reload_chapters, "刷新（重新扫描章节文件夹）")
-        # 存成属性：引导栏第 ③ 步的「下一步」按钮要指向它。
-        # 存属性是为了转发（点引导栏那颗 = 点这颗），不是另写一套逻辑。
         self.btn_browse_dir = ttk.Button(
-            row1, text="选择文件夹", command=self._on_browse_dir)
+            row1, text="浏览", command=self._on_browse_dir)
         self.btn_browse_dir.pack(side="right", padx=(6, 0))
         self.ent_dir = ttk.Entry(row1, textvariable=self.dir_var, state="readonly")
         self.ent_dir.pack(side="left", fill="x", expand=True)
-        # 路径过长时默认只看得到盘符，作品名恰好在末尾——滚到尾部并挂全路径提示
         self.dir_var.trace_add("write", lambda *_: self._show_dir_tail())
-        # 窗口变窄后可见区变小，重新滚到尾部，否则又只剩盘符
         self.ent_dir.bind("<Configure>", lambda _: self._show_dir_tail())
         self._attach_tooltip(self.ent_dir, lambda: self.dir_var.get())
         self._show_dir_tail()
 
-        # 选项
+        # 选项（2x2 整齐网格）
         row_opt = ttk.Frame(frm_dir)
-        row_opt.pack(fill="x", pady=(4, 0))
+        row_opt.pack(fill="x", pady=(6, 0))
         self.unique_var = tk.BooleanVar(value=bool(self._cfg.get("auto_unique", True)))
         ttk.Checkbutton(
             row_opt, text="自动处理重名", variable=self.unique_var,
@@ -1002,11 +1017,10 @@ class FanqieGUI:
         ttk.Checkbutton(
             row_opt, text="按修改日期筛选",
             variable=self.filter_var,
-            command=self._on_filter_toggle).pack(side="left", padx=(16, 0))
+            command=self._on_filter_toggle).pack(side="left", padx=(18, 0))
 
-        # 第二行选项：已发跳过 + 自动分卷
         row_opt2 = ttk.Frame(frm_dir)
-        row_opt2.pack(fill="x", pady=(3, 0))
+        row_opt2.pack(fill="x", pady=(4, 0))
         self.skip_published_var = tk.BooleanVar(
             value=bool(self._cfg.get("skip_published", True)))
         chk_skip_pub = ttk.Checkbutton(
@@ -1025,62 +1039,55 @@ class FanqieGUI:
             row_opt2, text="按文件夹自动分卷",
             variable=self.auto_volumes_var,
             command=self._refresh_preview)
-        chk_auto_vol.pack(side="left", padx=(16, 0))
+        chk_auto_vol.pack(side="left", padx=(6, 0))
         self._attach_tooltip(
             chk_auto_vol,
             "自动识别子文件夹对应的分卷（如「第一卷_xxx」）：\n"
             "平台已有同名卷则跳过创建，没有则自动新建并输入卷名。")
         self.auto_volumes_var.trace_add("write", lambda *_: self._schedule_config_save())
 
-        # 筛选选项行（勾选后展开）
+        # 日期筛选选项行（勾选后展开）
         row_filter = ttk.Frame(frm_dir)
-        # 输入控件与反馈分成两行：反馈跟输入框挤在同一行时，文字会被卡片右
-        # 边缘裁掉（实测「格式错误，应为 YYYY-MM-DD 或 YYYY-MM-DD HH:MM」只
-        # 显示到「或 YYY」）。而两个格式写法正是用户此刻唯一需要的信息，
-        # 裁掉等于没提示。反馈独占一行后整句都在。
         row_filter_in = ttk.Frame(row_filter)
         row_filter_in.pack(fill="x")
         self.filter_op_var = tk.StringVar(value="晚于")
         self.cmb_filter_op = ttk.Combobox(
             row_filter_in, textvariable=self.filter_op_var,
             values=["早于", "晚于"], width=5, state="readonly")
-        self.cmb_filter_op.pack(side="left", padx=(6, 2))
+        self.cmb_filter_op.pack(side="left", padx=(2, 4))
         self.cmb_filter_op.bind("<<ComboboxSelected>>",
                                 lambda _: self._apply_date_filter())
         self.filter_date_var = tk.StringVar(
             value=datetime.now().strftime("%Y-%m-%d %H:%M"))
         self.ent_filter_date = ttk.Entry(
-            row_filter_in, textvariable=self.filter_date_var, width=16)
+            row_filter_in, textvariable=self.filter_date_var, width=18)
         self.ent_filter_date.pack(side="left", padx=2)
         self.ent_filter_date.bind(
             "<FocusOut>", lambda _: self._apply_date_filter())
         self.ent_filter_date.bind(
             "<Return>", lambda _: self._apply_date_filter())
-        # 命中数量比格式说明更该占这行剩余的宽度：格式已经写在输入框的默认值里，
-        # 填错时 lbl_filter_info 会直接说明正确格式。此前那句常驻说明把命中数
-        # 挤成一条几像素的色块。
         row_filter_info = ttk.Frame(row_filter)
         row_filter_info.pack(fill="x")
-        self.lbl_filter_info = ttk.Label(row_filter_info, text="", foreground=CLR_INK_SOFT)
-        self.lbl_filter_info.pack(side="left", padx=6)
+        self.lbl_filter_info = ttk.Label(
+            row_filter_info, text="", foreground=CLR_INK_SOFT, wraplength=390)
+        self.lbl_filter_info.pack(side="left", padx=2)
         self._filter_row = row_filter
 
-        # --- 4. 操作模式 ---
-        card, frm_mode = self._card(right, "操作模式", "操作模式")
-        card.pack(fill="x")
+        # --- 左侧 3：发布策略与排期 ---
+        card_mode, frm_mode = self._card(self._sb_inner, "发布策略与排期", "操作模式")
+        card_mode.pack(fill="x", pady=(0, 8))
 
         _mode = self._cfg.get("default_mode", "schedule")
         if _mode not in MODE_SPEC:
-            _mode = "schedule"  # 损坏/手改的 config 不应让单选组空选、模式分发错乱
+            _mode = "schedule"
         self.mode_var = tk.StringVar(value=_mode)
         self._mode_radios: list[ttk.Radiobutton] = []
-        # 两行分组：上=发布新章，下=修改已发布章。字号加大突出这一核心决策。
         row_pub = ttk.Frame(frm_mode)
-        row_pub.pack(fill="x", pady=(0, 2))
+        row_pub.pack(fill="x", pady=(0, 3))
         ttk.Label(row_pub, text="发布", style="Cap.TLabel", width=4).pack(
             side="left")
         row_mod = ttk.Frame(frm_mode)
-        row_mod.pack(fill="x", pady=(0, 4))
+        row_mod.pack(fill="x", pady=(0, 5))
         ttk.Label(row_mod, text="修改", style="Cap.TLabel", width=4).pack(
             side="left")
         for val, (label, row) in MODE_SPEC.items():
@@ -1089,133 +1096,111 @@ class FanqieGUI:
                 parent, text=label, variable=self.mode_var,
                 value=val, command=self._on_mode_change,
                 style="Mode.TRadiobutton")
-            rb.pack(side="left", padx=(0, 12))
+            rb.pack(side="left", padx=(0, 10))
             self._mode_radios.append(rb)
 
-        # 发布选项（两行）。三个勾选 + 排期参数原先挤在两行里，窗口宽度低于
-        # ~1300px 就装不下：实测 1000px 时「排到 N 天后」整组消失、
-        # 「后台静默运行」被压到只剩勾选框（1366×768 笔记本开 125% 缩放
-        # 得到的就是这个宽度）。现在每行最多两个勾选 + 一组排期参数。
+        # 发布选项两行
         self._row_opts = row_opts = ttk.Frame(frm_mode)
         self._row_opts2 = row_opts2 = ttk.Frame(frm_mode)
         self.use_ai_var = tk.BooleanVar(value=bool(self._cfg.get("use_ai", False)))
         self.chk_use_ai = ttk.Checkbutton(
             row_opts, text="稿件使用了 AI 创作", variable=self.use_ai_var)
-        self.chk_use_ai.pack(side="left", padx=6)
+        self.chk_use_ai.pack(side="left", padx=(0, 10))
         self.use_ai_var.trace_add("write", lambda *_: self._schedule_config_save())
 
-        # 自动接续队列：起始时刻和章号范围都不用自己算——接在平台队列末尾之后
-        # 开始排，只发平台最大章号之后的章。勾上后起始日期输入框置灰。
-        # （这就是原来独立的"续排发布"工具在 GUI 里该有的样子，不必另开入口）
         self.autocont_var = tk.BooleanVar(
             value=bool(self._cfg.get("auto_continue", False)))
         self.chk_autocont = ttk.Checkbutton(
             row_opts, text="接着上次往后排",
             variable=self.autocont_var, command=self._on_autocont_toggle)
-        self.chk_autocont.pack(side="left", padx=6)
-        self._attach_tooltip(self.chk_autocont, "不用自己填起始日期、也不用挑哪几章：\n工具去平台看已经排到哪一刻，先填满那天剩下的时间点，\n再逐日往后排，并且只发平台上还没有的章。\n\n→ 攒了一批新稿，想直接接在现有排期后面时用。\n→ 要自己定日期、或只补某几章，就别勾。")
+        self.chk_autocont.pack(side="left")
+        self._attach_tooltip(
+            self.chk_autocont,
+            "不用自己填起始日期、也不用挑哪几章：\n工具去平台看已经排到哪一刻，先填满那天剩下的时间点，\n"
+            "再逐日往后排，并且只发平台上还没有的章。\n\n"
+            "→ 攒了一批新稿，想直接接在现有排期后面时用。\n→ 要自己定日期、或只补某几章，就别勾。")
         self.autocont_var.trace_add("write", lambda *_: self._schedule_config_save())
 
-        # 无头模式：不弹浏览器窗口，后台静默跑。与 CLI 的 --headless / config
-        # 的 headless 同一个开关（写回 config.json，两边一致）。挂第二行：
-        # 它是所有模式共用的开关，所以第二行也一直显示。
         self.headless_var = tk.BooleanVar(value=bool(self._cfg.get("headless", False)))
         self.chk_headless = ttk.Checkbutton(
             row_opts2, text="后台静默运行", variable=self.headless_var)
-        self.chk_headless.pack(side="left", padx=6)
+        self.chk_headless.pack(side="left")
         self.headless_var.trace_add("write", lambda *_: self._schedule_config_save())
-        # 「排到 N 天后」挂在选项第二行（挨着「后台静默运行」），不挂起始日期行：
-        # 起始日期行已经有两组控件，窄窗口下第一个被挤掉的就是它。
-        # （「接着上次往后排」在选项第一行——它和「排到 N 天后」是同一件事的
-        #   两个旋钮，但一行塞不下三组控件，所以分了两行。）
         self.days_ahead_var = tk.StringVar(
             value=str(self._cfg.get("days_ahead") or ""))
 
-        # 上次发布信息（所有模式可见）。留在右栏：撑高这块的是左栏
-        # （作品与章节 + 定时执行 两张卡），右栏本来就有富余，挪去左栏
-        # 反而白吃掉章节预览的一行高度。
+        # 上次发布信息
         self.lbl_last_publish = ttk.Label(
-            frm_mode, text="队列排到：选好作品后自动获取", foreground=CLR_INK_SOFT)
-        self.lbl_last_publish.pack(fill="x", padx=12, pady=(0, 4))
+            frm_mode, text="队列排到：选好作品后自动获取",
+            foreground=CLR_INK_SOFT, wraplength=390, justify="left")
+        self.lbl_last_publish.pack(fill="x", pady=(2, 4))
 
-        # 卷选择器 + 合并所有卷（同一行，仅 edit/reschedule 模式 + 多卷时显示）
+        # 卷选择器 + 合并所有卷
         self._volume_frame = ttk.Frame(frm_mode)
         self.all_volumes_var = tk.BooleanVar(value=False)
         self.chk_all_volumes = ttk.Checkbutton(
             self._volume_frame, text="合并所有卷",
             variable=self.all_volumes_var,
             command=self._on_all_volumes_changed)
-        self.chk_all_volumes.pack(side="left", padx=(12, 4))
-        self._lbl_volume_sep = ttk.Label(
-            self._volume_frame, text="选择分卷:")
-        self._lbl_volume_sep.pack(side="left", padx=(12, 0))
+        self.chk_all_volumes.pack(side="left", padx=(0, 6))
+        self._lbl_volume_sep = ttk.Label(self._volume_frame, text="分卷:")
+        self._lbl_volume_sep.pack(side="left", padx=(4, 0))
         self.volume_var = tk.StringVar()
         self.cmb_volume = ttk.Combobox(
             self._volume_frame, textvariable=self.volume_var,
-            state="readonly", width=28)
-        self.cmb_volume.pack(side="left", padx=2, pady=4)
+            state="readonly", width=20)
+        self.cmb_volume.pack(side="left", fill="x", expand=True, padx=(4, 0), pady=3)
         self.cmb_volume.bind("<<ComboboxSelected>>",
                              lambda _: self._on_volume_changed())
 
         # 定时发布设置子面板
         self.sched_frame = ttk.Frame(frm_mode)
-
-        # Row 1: 日期 + 每天章数
         r1 = ttk.Frame(self.sched_frame)
-        r1.pack(fill="x", padx=6, pady=1)
+        r1.pack(fill="x", pady=2)
         ttk.Label(r1, text="起始日期:").pack(side="left")
         tomorrow = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
         self.date_var = tk.StringVar(value=tomorrow)
-        self.ent_date = ttk.Entry(r1, textvariable=self.date_var, width=14)
-        self.ent_date.pack(side="left", padx=4)
-        ttk.Label(r1, text="每天章数:").pack(side="left", padx=(20, 0))
+        self.ent_date = ttk.Entry(r1, textvariable=self.date_var, width=12)
+        self.ent_date.pack(side="left", padx=(6, 0))
+        ttk.Label(r1, text="每天章数:").pack(side="left", padx=(14, 0))
         _pd = self._cfg.get("default_per_day", 2)
         if (not isinstance(_pd, int) or isinstance(_pd, bool)
                 or not (PER_DAY_MIN <= _pd <= PER_DAY_MAX)):
-            _pd = 2  # 非整数/越界会让 tk.IntVar 在构造时抛 TclError、整个 GUI 起不来
+            _pd = 2
         self.perday_var = tk.IntVar(value=_pd)
         ttk.Spinbox(
             r1, from_=PER_DAY_MIN, to=PER_DAY_MAX, textvariable=self.perday_var,
-            width=4).pack(side="left", padx=4)
-        # 「排到」：留空=把本地剩下的全排上去；填 N=只排到「今天+N 天」。
-        # 只排近几天便于改稿（排到几个月后的章想改剧情就得去平台一章章改），
-        # 同时仍留着断更保护。与 CLI 的 --days-ahead 对应。仅定时发布模式显示。
-        # 挂在选项第二行（挨着「后台静默运行」），不挂起始日期行：起始日期行
-        # 已经有两组控件，窄窗口下第一个被挤掉的就是它。
+            width=4).pack(side="left", padx=(6, 0))
+
         self.lbl_days_ahead = ttk.Label(row_opts2, text="排到:")
         self.ent_days_ahead = ttk.Entry(row_opts2, textvariable=self.days_ahead_var,
-                                        width=3)
-        self.lbl_days_ahead.pack(side="left", padx=(14, 0))
+                                        width=4)
+        self.lbl_days_ahead.pack(side="left", padx=(16, 0))
         self.ent_days_ahead.pack(side="left", padx=4)
         self.lbl_days_ahead_unit = ttk.Label(row_opts2, text="天后")
         self.lbl_days_ahead_unit.pack(side="left")
         for _w in (self.lbl_days_ahead, self.ent_days_ahead,
                    self.lbl_days_ahead_unit):
-            self._attach_tooltip(_w, "留空 = 把本地剩下的全排上去。\n填 7 = 只排到 7 天后为止，剩下的下次再排。\n\n排得近，之后想改剧情只改本地文件就行；\n排到几个月后的章，想改得去平台一章章改。")
+            self._attach_tooltip(
+                _w,
+                "留空 = 把本地剩下的全排上去。\n填 7 = 只排到 7 天后为止，剩下的下次再排。\n\n"
+                "排得近，之后想改剧情只改本地文件就行；\n排到几个月后的章，想改得去平台一章章改。")
         self.days_ahead_var.trace_add("write",
                                       lambda *_: self._schedule_config_save())
 
-        # Row 2: 时间（支持多个时间，逗号分隔）
         r2 = ttk.Frame(self.sched_frame)
-        r2.pack(fill="x", padx=6, pady=1)
+        r2.pack(fill="x", pady=2)
         ttk.Label(r2, text="发布时间:").pack(side="left")
         self.time_var = tk.StringVar(value=self._cfg.get("default_time", "08:00"))
         ttk.Entry(r2, textvariable=self.time_var, width=22).pack(
-            side="left", padx=4)
-        ttk.Label(r2, text="逗号分隔",
-                  style="Cap.TLabel").pack(side="left")
+            side="left", padx=(6, 6))
+        ttk.Label(r2, text="逗号分隔", style="Cap.TLabel").pack(side="left")
 
-        # 初始模式的面板可见性由 _on_mode_change 统一处理（在所有组件创建后调用）
-
-        # 参数变化时刷新预览
         for var in (self.date_var, self.perday_var, self.time_var):
             var.trace_add("write", lambda *_: self._refresh_preview())
-        # 时间点数量 > 每天章数时，自动上调 per_day
         self.time_var.trace_add("write", lambda *_: self._sync_perday_from_times())
-        # 持久化可配置项（不含日期，日期每天变化）
         for var in (self.perday_var, self.time_var):
             var.trace_add("write", lambda *_: self._schedule_config_save())
-        # 启动时同步: config 可能有 per_day=2 但 times=3 个
         self._sync_perday_from_times()
 
         # 章节序号筛选
@@ -1225,8 +1210,7 @@ class FanqieGUI:
         ttk.Checkbutton(
             self._resched_filter_row, text="按章节号筛选",
             variable=self.resched_filter_var,
-            command=self._refresh_preview).pack(side="left", padx=(12, 4))
-        # 损坏/手改的 config 可能给出非法运算符，readonly 下拉会显示空白，回退默认
+            command=self._refresh_preview).pack(side="left", padx=(0, 6))
         _saved_op = self._cfg.get("resched_filter_op", "≥")
         if _saved_op not in ("≤", "≥"):
             _saved_op = "≥"
@@ -1240,34 +1224,26 @@ class FanqieGUI:
         ttk.Label(self._resched_filter_row, text="第").pack(side="left", padx=(4, 0))
         self.resched_filter_num_var = tk.StringVar(
             value=str(self._cfg.get("resched_filter_num", "1")))
-        # 宽度 12：框只宽 8 时，「4783-4783」这种 9 位区间会被裁成
-        # 「783-4783」——框里显示的数和程序实际用的不是同一个数，照着框里的
-        # 再敲一遍就变成另一段章节。
         self.ent_resched_filter_num = ttk.Entry(
-            self._resched_filter_row, textvariable=self.resched_filter_num_var, width=12)
-        self.ent_resched_filter_num.pack(side="left", padx=2)
+            self._resched_filter_row, textvariable=self.resched_filter_num_var, width=10)
+        self.ent_resched_filter_num.pack(side="left", padx=3)
         ttk.Label(self._resched_filter_row, text="章").pack(side="left")
         self.resched_filter_num_var.trace_add("write", lambda *_: self._refresh_preview())
-        # 持久化筛选设置（防抖写盘）
         for _v in (self.resched_filter_var, self.resched_filter_op_var,
                    self.resched_filter_num_var):
             _v.trace_add("write", lambda *_: self._schedule_config_save())
         self.ent_resched_filter_num.bind("<Return>", lambda _: self.txt_preview.focus_set())
-        # 反馈独占一行（理由同按修改日期筛选那一处）：跟输入框挤在一行时，
-        # 「请输入数字、范围或组合(如 1,3,5-10)」只显示到「(如」为止，
-        # 格式示例正好被卡片右边缘裁掉。平时没有反馈，这一行不占高度。
         self._resched_info_row = ttk.Frame(frm_mode)
         self.lbl_resched_filter_info = ttk.Label(
-            self._resched_info_row, text="", foreground=CLR_INK_SOFT)
-        self.lbl_resched_filter_info.pack(side="left", padx=6)
+            self._resched_info_row, text="", foreground=CLR_INK_SOFT, wraplength=390)
+        self.lbl_resched_filter_info.pack(side="left", padx=2)
 
-        # --- 4.5 定时执行 ---
-        card, frm_timer = self._card(left, "定时执行", "定时执行", sched=True)
-        card.pack(fill="x", pady=(6, 0))
+        # --- 左侧 4：定时触发器 ---
+        card_timer, frm_timer = self._card(self._sb_inner, "定时触发器", "定时执行", sched=True)
+        card_timer.pack(fill="x", pady=(0, 4))
         row_timer = ttk.Frame(frm_timer)
         row_timer.pack(fill="x")
         ttk.Label(row_timer, text="执行时间:").pack(side="left")
-        # 回填上次时间；若已过期或无效，回退到当前时间 +1 小时
         _saved_timer = self._parse_timer_input(self._cfg.get("timer_time", ""))
         if _saved_timer is None or _saved_timer <= datetime.now():
             default_timer = (datetime.now() + timedelta(hours=1)).strftime(
@@ -1280,35 +1256,68 @@ class FanqieGUI:
         self.ent_timer.pack(side="left", padx=(6, 8))
         self.btn_timer = ttk.Button(
             row_timer, text="启动定时", command=self._toggle_timer)
-        self.btn_timer.pack(side="left", padx=(0, 8))
-        # 状态与说明同挂第二行：窄窗口下第一行放不下「输入框+按钮+状态」，
-        # 状态会被裁成半截（此前 1060px 宽时只剩「定」字）。
+        self.btn_timer.pack(side="left")
         row_timer2 = ttk.Frame(frm_timer)
-        row_timer2.pack(fill="x", pady=(3, 0))
+        row_timer2.pack(fill="x", pady=(4, 0))
         self.lbl_timer_status = ttk.Label(
             row_timer2, text="未启动", foreground=CLR_INK_SOFT)
         self.lbl_timer_status.pack(side="left")
         ttk.Label(row_timer2, style="Cap.TLabel",
-                  text="· 到点自动执行一次").pack(
-                      side="left", padx=(6, 0))
+                  text="· 到点自动执行一次").pack(side="left", padx=(6, 0))
 
-        # --- 5. 章节预览 / 运行日志（选项卡） ---
+        # === 右侧宽阔主工作区：顶部维护工具条 + 全高选项卡 ===
+        workspace = ttk.Frame(main_pane, style="Canvas.TFrame")
+        workspace.pack(side="left", fill="both", expand=True)
+
+        # 右侧顶部：诊断与维护工具栏
+        tool_card = ttk.Frame(workspace, style="Card.TFrame")
+        tool_card.pack(side="top", fill="x", pady=(0, 10))
+        tool_bar = ttk.Frame(tool_card)
+        tool_bar.pack(fill="x", padx=12, pady=7)
+        ttk.Label(tool_bar, text="诊断与维护", style="Cap.TLabel").pack(
+            side="left", padx=(0, 10))
+        tk.Frame(tool_bar, width=1, background=CLR_HAIRLINE).pack(
+            side="left", fill="y", padx=(0, 10), pady=2)
+
+        self.btn_audit = ttk.Button(
+            tool_bar, text=BTN_AUDIT, style="Tool.TButton",
+            command=self._on_audit_gaps)
+        self.btn_audit.pack(side="left")
+        self._attach_tooltip(self.btn_audit, self._audit_tip)
+        self._refresh_audit_badge()
+
+        self.btn_fix_sched = ttk.Button(
+            tool_bar, text=BTN_FIX_SCHED, style="Tool.TButton",
+            command=self._on_fix_schedule)
+        self.btn_fix_sched.pack(side="left", padx=(8, 0))
+        self._attach_tooltip(self.btn_fix_sched, TIP_FIX_SCHED)
+
+        self.btn_remap = ttk.Button(
+            tool_bar, text=BTN_REMAP, style="Tool.TButton",
+            command=self._on_tool_remap)
+        self.btn_remap.pack(side="left", padx=(8, 0))
+        self._attach_tooltip(self.btn_remap, TIP_REMAP)
+
+        self.btn_clean = ttk.Button(
+            tool_bar, text=BTN_CLEAN, style="Tool.TButton",
+            command=self._on_tool_clean_drafts)
+        self.btn_clean.pack(side="left", padx=(8, 0))
+        self._attach_tooltip(self.btn_clean, TIP_CLEAN)
+
+        # 右侧主体：全高选项卡（章节预览 / 远程分卷与章节 / 运行日志）
         self._published_items_by_book: dict[str, list[dict]] = {}
         self._published_vols_by_book: dict[str, list[dict]] = {}
         self._last_upload_report: dict | None = None
         self._querying_published = False
 
-        self._nb = ttk.Notebook(self.root)
-        self._nb.pack(side="top", fill="both", expand=True, padx=12, pady=(5, 0))
+        self._nb = ttk.Notebook(workspace)
+        self._nb.pack(side="top", fill="both", expand=True)
         tab_prev = ttk.Frame(self._nb)
-        self._nb.add(tab_prev, text="章节预览")
+        self._nb.add(tab_prev, text="  章节预览  ")
 
-        # 预览顶部工具条：摘要 + 一键查询已发章节 + 查看上次明细
         prev_bar = ttk.Frame(tab_prev)
-        prev_bar.pack(fill="x", padx=4, pady=(5, 3))
-        self.lbl_preview_summary = ttk.Label(
-            prev_bar, text="请选择章节文件夹", foreground=CLR_INK_SOFT)
-        self.lbl_preview_summary.pack(side="left", fill="x", expand=True)
+        prev_bar.pack(fill="x", padx=10, pady=(8, 6))
+        # 先 pack 右侧按钮，再 pack 左侧摘要，防止长摘要把右侧按钮挤截断
         self.btn_last_report = ttk.Button(
             prev_bar, text="上次明细", style="Tool.TButton",
             command=self._open_last_report, state="disabled")
@@ -1317,20 +1326,23 @@ class FanqieGUI:
         self.btn_query_pub = ttk.Button(
             prev_bar, text="查询已发章节", style="Tool.TButton",
             command=self._on_query_published)
-        self.btn_query_pub.pack(side="right")
+        self.btn_query_pub.pack(side="right", padx=(8, 0))
         self._attach_tooltip(
             self.btn_query_pub,
             "查询当前作品在平台上已发布的章节与分卷，并在下方表格标注哪些章将被跳过")
+        self.lbl_preview_summary = ttk.Label(
+            prev_bar, text="请选择章节文件夹", foreground=CLR_INK_SOFT)
+        self.lbl_preview_summary.pack(side="left", fill="x", expand=True)
 
-        # 表格预览容器（发布/定时/草稿模式使用）
+        # 表格预览容器
         self._tree_frame = ttk.Frame(tab_prev)
         cols_cfg = [
-            ("idx", "#", 46, "center", False),
-            ("vol", "所属分卷", 165, "w", False),
-            ("chap", "章号", 74, "center", False),
-            ("title", "章节标题", 260, "w", True),
-            ("words", "字数", 68, "e", False),
-            ("status", "平台状态", 112, "center", False),
+            ("idx", "#", 40, "center", False),
+            ("vol", "所属分卷", 120, "w", False),
+            ("chap", "章号", 66, "center", False),
+            ("title", "章节标题", 180, "w", True),
+            ("words", "字数", 60, "e", False),
+            ("status", "平台状态", 96, "center", False),
             ("sched", "排期 / 说明", 140, "w", False),
         ]
         self.tree_preview = ttk.Treeview(
@@ -1342,10 +1354,10 @@ class FanqieGUI:
         for cid, heading, w, anchor, stretch in cols_cfg:
             self.tree_preview.heading(cid, text=heading)
             self.tree_preview.column(cid, width=w, minwidth=40, anchor=anchor, stretch=stretch)
-        self.tree_preview.tag_configure("odd", background="#FAF8F5")
-        self.tree_preview.tag_configure("even", background="#FFFFFF")
-        self.tree_preview.tag_configure("published", background="#EDF7ED", foreground="#2E7D32")
-        self.tree_preview.tag_configure("warn", background="#FFF8E1", foreground="#8D5A00")
+        self.tree_preview.tag_configure("odd", background="#111A2B", foreground=CLR_INK)
+        self.tree_preview.tag_configure("even", background=CLR_FIELD, foreground=CLR_INK)
+        self.tree_preview.tag_configure("published", background="#0D2922", foreground="#6EE7B7")
+        self.tree_preview.tag_configure("warn", background="#2D220D", foreground="#FCD34D")
         sb_y = ttk.Scrollbar(self._tree_frame, orient="vertical", command=self.tree_preview.yview)
         sb_x = ttk.Scrollbar(self._tree_frame, orient="horizontal", command=self.tree_preview.xview)
         self.tree_preview.configure(yscrollcommand=sb_y.set, xscrollcommand=sb_x.set)
@@ -1353,19 +1365,28 @@ class FanqieGUI:
         sb_x.pack(side="bottom", fill="x")
         self.tree_preview.pack(side="left", fill="both", expand=True)
 
-        # 文本预览控件（修改/排期/体检/工具流式输出复用）
-        self.txt_preview = scrolledtext.ScrolledText(
-            tab_prev, height=11, state="disabled", wrap="none",
+        # 文本预览控件（使用暗色 ttk.Scrollbar 替换原生白底滚动条）
+        self._txt_prev_frame = ttk.Frame(tab_prev)
+        self.txt_preview = tk.Text(
+            self._txt_prev_frame, height=11, state="disabled", wrap="none",
             font=("Consolas", 10), background=CLR_FIELD, foreground=CLR_INK,
-            insertbackground=CLR_INK, relief="flat", borderwidth=0)
-        self.txt_preview.pack(fill="both", expand=True, padx=1, pady=(0, 6))
+            insertbackground=CLR_INK, selectbackground=CLR_TOMATO,
+            selectforeground="#FFFFFF", relief="flat", borderwidth=0,
+            highlightthickness=1, highlightbackground=CLR_HAIRLINE,
+            highlightcolor=CLR_TOMATO, padx=8, pady=6)
+        sb_tp = ttk.Scrollbar(
+            self._txt_prev_frame, orient="vertical", command=self.txt_preview.yview)
+        self.txt_preview.configure(yscrollcommand=sb_tp.set)
+        sb_tp.pack(side="right", fill="y")
+        self.txt_preview.pack(side="left", fill="both", expand=True)
+        self._txt_prev_frame.pack(fill="both", expand=True, padx=6, pady=(0, 8))
         self._preview_view_mode = "text"
 
-        # 选项卡 2：远程分卷与章节（按分卷树形展示平台所有分卷及对应章节）
+        # 选项卡 2：远程分卷与章节
         tab_remote = ttk.Frame(self._nb)
-        self._nb.add(tab_remote, text="远程分卷与章节")
+        self._nb.add(tab_remote, text="  远程分卷与章节  ")
         rem_bar = ttk.Frame(tab_remote)
-        rem_bar.pack(fill="x", padx=4, pady=(5, 3))
+        rem_bar.pack(fill="x", padx=10, pady=(8, 6))
         self.lbl_remote_summary = ttk.Label(
             rem_bar, text="选好作品后自动获取远程分卷与章节", foreground=CLR_INK_SOFT)
         self.lbl_remote_summary.pack(side="left", fill="x", expand=True)
@@ -1375,7 +1396,7 @@ class FanqieGUI:
         self.btn_refresh_remote.pack(side="right")
 
         rem_tree_wrap = ttk.Frame(tab_remote)
-        rem_tree_wrap.pack(fill="both", expand=True, padx=2, pady=(0, 6))
+        rem_tree_wrap.pack(fill="both", expand=True, padx=6, pady=(0, 8))
         self.tree_remote = ttk.Treeview(
             rem_tree_wrap,
             columns=("status", "time", "item_id"),
@@ -1383,31 +1404,39 @@ class FanqieGUI:
             selectmode="browse",
         )
         self.tree_remote.heading("#0", text="分卷 / 章节标题", anchor="w")
-        self.tree_remote.column("#0", width=380, minwidth=180, anchor="w", stretch=True)
+        self.tree_remote.column("#0", width=360, minwidth=180, anchor="w", stretch=True)
         self.tree_remote.heading("status", text="状态")
         self.tree_remote.column("status", width=110, anchor="center", stretch=False)
         self.tree_remote.heading("time", text="发布 / 定时时间")
         self.tree_remote.column("time", width=155, anchor="center", stretch=False)
         self.tree_remote.heading("item_id", text="章节 ID")
         self.tree_remote.column("item_id", width=165, anchor="center", stretch=False)
-        self.tree_remote.tag_configure("vol", background="#EFECE6", foreground=CLR_INK)
-        self.tree_remote.tag_configure("ch_pub", background="#FFFFFF", foreground="#1B5E20")
-        self.tree_remote.tag_configure("ch_rev", background="#FFF8E1", foreground="#8D5A00")
-        self.tree_remote.tag_configure("ch_sched", background="#E3F2FD", foreground="#1565C0")
+        self.tree_remote.tag_configure("vol", background="#1E293B", foreground="#E2E8F0")
+        self.tree_remote.tag_configure("ch_pub", background=CLR_FIELD, foreground="#6EE7B7")
+        self.tree_remote.tag_configure("ch_rev", background="#2D220D", foreground="#FCD34D")
+        self.tree_remote.tag_configure("ch_sched", background="#0F263D", foreground="#7DD3FC")
         sb_ry = ttk.Scrollbar(rem_tree_wrap, orient="vertical", command=self.tree_remote.yview)
         self.tree_remote.configure(yscrollcommand=sb_ry.set)
         sb_ry.pack(side="right", fill="y")
         self.tree_remote.pack(side="left", fill="both", expand=True)
 
+        # 选项卡 3：运行日志
         tab_log = ttk.Frame(self._nb)
-        self._nb.add(tab_log, text="运行日志")
-        self.txt_log = scrolledtext.ScrolledText(
-            tab_log, height=10, state="disabled",
-            font=("Consolas", 10), background=CLR_FIELD, foreground=CLR_INK,
-            insertbackground=CLR_INK, relief="flat", borderwidth=0)
-        self.txt_log.pack(fill="both", expand=True, padx=1, pady=(6, 0))
-        # 导出按钮放在选项卡条右端的空白处：此前浮在日志正文右上角，长日志行会被
-        # 它盖住一截。选项卡条那一行本来就是空的，白拿一个不遮挡的位置。
+        self._nb.add(tab_log, text="  运行日志  ")
+        log_wrap = ttk.Frame(tab_log)
+        log_wrap.pack(fill="both", expand=True, padx=6, pady=(8, 8))
+        self.txt_log = tk.Text(
+            log_wrap, height=10, state="disabled",
+            font=("Consolas", 10), background=CLR_FIELD, foreground="#E2E8F0",
+            insertbackground=CLR_INK, selectbackground=CLR_TOMATO,
+            selectforeground="#FFFFFF", relief="flat", borderwidth=0,
+            highlightthickness=1, highlightbackground=CLR_HAIRLINE,
+            highlightcolor=CLR_TOMATO, padx=8, pady=6)
+        sb_log = ttk.Scrollbar(
+            log_wrap, orient="vertical", command=self.txt_log.yview)
+        self.txt_log.configure(yscrollcommand=sb_log.set)
+        sb_log.pack(side="right", fill="y")
+        self.txt_log.pack(side="left", fill="both", expand=True)
         self.btn_export = ttk.Button(
             self._nb, text="导出日志", style="TabAction.TButton",
             command=self._export_log)
@@ -1421,82 +1450,65 @@ class FanqieGUI:
         if self.dir_var.get():
             self.root.after(100, self._reload_chapters)
 
-    def _build_guidance_bar(self):
-        """顶部新手引导：步骤轨 + 下一步提示 + 一颗可点的「下一步」按钮，可收起且记住。"""
+    def _build_guidance_bar(self, parent=None):
+        """左侧栏顶部紧凑新手引导：四步流程轨 + 下一步提示 + 快捷按钮，可收起。"""
+        host = parent if parent is not None else self.root
         ff = self._ff
-        self._guide_frame = ttk.Frame(self.root, style="Card.TFrame")
+        self._guide_frame = ttk.Frame(host, style="Card.TFrame")
         top = ttk.Frame(self._guide_frame)
-        top.pack(fill="x", padx=12, pady=(7, 1))
+        top.pack(fill="x", padx=10, pady=(7, 3))
         self._step_labels = []
         for i, name in enumerate(ONBOARD_STEP_NAMES):
-            lbl = ttk.Label(top, text=f"{_CIRCLED[i]} {name}", font=(ff, 10))
+            lbl = ttk.Label(top, text=f"{_CIRCLED[i]} {name}", font=(ff, 9))
             lbl.pack(side="left")
             self._step_labels.append(lbl)
             if i < len(ONBOARD_STEP_NAMES) - 1:
-                ttk.Label(top, text="───▸", foreground=CLR_HAIRLINE).pack(
-                    side="left", padx=8)
-        collapse = ttk.Label(top, text="收起 ✕", style="Cap.TLabel",
-                             cursor="hand2")
+                ttk.Label(top, text="›", foreground=CLR_HAIRLINE,
+                          font=(ff, 9)).pack(side="left", padx=4)
+        collapse = ttk.Label(top, text="✕", style="Cap.TLabel", cursor="hand2")
         collapse.pack(side="right")
         collapse.bind("<Button-1>",
                       lambda _: self._set_guidance_collapsed(True))
-        # 下一步 = 一句提示 + 一颗能点的按钮。提示语负责说「该做什么」，
-        # 按钮负责把它做掉。以前只有提示语，还点名道姓地写「点「开始上传」」——
-        # 而那颗按钮在窗口最底下，中间隔着一整屏，新用户根本不知道指哪一颗。
+
         row_next = ttk.Frame(self._guide_frame)
-        row_next.pack(fill="x", padx=12, pady=(0, 7))
-        # 先 pack 按钮、再 pack 提示语：pack 按调用顺序分配空间，按钮在右、
-        # 提示语在左并吃掉剩余宽度。顺序反了的话提示语一长，按钮会被挤没。
+        row_next.pack(fill="x", padx=10, pady=(2, 8))
         self.btn_guide_cta = ttk.Button(
             row_next, text="下一步", style="Guide.TButton",
             command=self._on_guide_cta)
-        self.btn_guide_cta.pack(side="right")
+        self.btn_guide_cta.pack(side="right", padx=(8, 0))
         self._attach_tooltip(
             self.btn_guide_cta,
             "就做当前这一步：按钮上的字会随进度变（登录 → 刷新作品 → "
             "选文件夹 → 开始上传）。\n点它等于点了界面上那颗真按钮，"
             "不是另走一套逻辑。")
         self.lbl_next_step = ttk.Label(
-            row_next, text="", foreground=CLR_SCHED_D, font=(ff, 9))
+            row_next, text="", foreground=CLR_SCHED_TX, font=(ff, 9),
+            wraplength=280, justify="left")
         self.lbl_next_step.pack(side="left", fill="x", expand=True)
 
-        # 收起后的细长再入口：左边一个链接（点开引导栏）+ 右边那颗「下一步」。
-        self._guide_stub = ttk.Frame(self.root)
-        link = ttk.Label(self._guide_stub, text="▸ 新手引导",
+        # 收起后的细条入口
+        self._guide_stub = ttk.Frame(host, style="Card.TFrame")
+        stub_in = ttk.Frame(self._guide_stub)
+        stub_in.pack(fill="x", padx=10, pady=5)
+        link = ttk.Label(stub_in, text="▸ 展开新手引导",
                          foreground=CLR_TOMATO_D, cursor="hand2",
                          font=(ff, 9, "underline"))
-        link.pack(side="left", padx=4)
+        link.pack(side="left")
         link.bind("<Button-1>", lambda _: self._set_guidance_collapsed(False))
-        # 收起状态下同样留一颗「下一步」按钮：矮屏（1366×768 的笔记本）启动
-        # 就把引导栏收起了，只剩一句「▸ 新手引导」的话，新用户连一个能点的
-        # 下一步都没有——那正是这个按钮要解决的事。
-        # 用小一档的样式（GuideSlim）：这条本来就只有一行，用大按钮会把细条
-        # 撑高十几像素，而那十几像素是从章节预览区里抢的。
         self.btn_guide_cta_stub = ttk.Button(
-            self._guide_stub, text="下一步", style="GuideSlim.TButton",
+            stub_in, text="下一步", style="GuideSlim.TButton",
             command=self._on_guide_cta)
-        self.btn_guide_cta_stub.pack(side="right", padx=4)
-        # 两处入口合起来是一颗「下一步」：同步时一起更新（见 _sync_guide_cta）
+        self.btn_guide_cta_stub.pack(side="right")
         self._guide_ctas = [self.btn_guide_cta, self.btn_guide_cta_stub]
 
-        # 按记忆决定初始展开/收起；从未表态过时按屏幕高度定默认——引导栏占
-        # GUIDE_H_PX px，矮屏上展开它，下方章节预览就只剩两三行。
         _collapsed = self._gui_state.get("guidance_collapsed")
         if _collapsed is None:
-            # 没人表态过 → 是「屏幕太矮」才收的，不是「用户要收起」。记成
-            # 自动收起：窗口之后高过 GUIDE_EXPAND_H 就让它自己回来（和「用户把窗口
-            # 拖矮」那条路径一个口径）。
-            # 注意矮屏上这条兑现不了：768px 的屏最多把窗口拉到 ~730px，
-            # 够不到 GUIDE_EXPAND_H 的展开线——那种屏上引导栏就保持收起，用户点
-            # 「▸ 新手引导」随时能打开。记这个号是为了「拖矮」和「启动就矮」
-            # 两条路径口径一致，不是承诺矮屏也能自动展开。
             _collapsed = self.root.winfo_screenheight() < GUIDE_SCREEN_SHORT_H
             self._guide_auto = _collapsed
         if _collapsed:
-            self._guide_stub.pack(fill="x", padx=12, pady=(6, 0))
+            self._guide_stub.pack(fill="x", pady=(0, 8))
         else:
-            self._guide_frame.pack(fill="x", padx=12, pady=(6, 0))
-        # 窗口被拖矮时自动收起引导栏（把高度让给章节预览）
+            self._guide_frame.pack(fill="x", pady=(0, 8))
         self.root.bind("<Configure>", self._fit_guidance_to_height)
 
     # -----------------------------------------------------------------------
@@ -1529,9 +1541,9 @@ class FanqieGUI:
             pass
 
     def _on_tab_changed(self, event=None):
-        """「导出日志」只在运行日志页出现——在章节预览页它无事可做。"""
-        if self._nb.index("current") == 1:
-            self.btn_export.place(relx=1.0, y=3, x=-4, anchor="ne")
+        """「导出日志」只在运行日志页出现。"""
+        if self._nb.index("current") == 2:
+            self.btn_export.place(relx=1.0, y=4, x=-6, anchor="ne")
             self.btn_export.lift()
         else:
             self.btn_export.place_forget()
@@ -1602,13 +1614,13 @@ class FanqieGUI:
             name = ONBOARD_STEP_NAMES[i - 1]
             if i < step:                       # 已完成
                 lbl.configure(text=f"✓ {name}", foreground=CLR_OK,
-                              font=(ff, 10))
+                              font=(ff, 9))
             elif i == step:                    # 当前
                 lbl.configure(text=f"{_CIRCLED[i-1]} {name}",
-                              foreground=CLR_TOMATO, font=(ff, 10, "bold"))
+                              foreground=CLR_SCHED_D, font=(ff, 9, "bold"))
             else:                              # 未到
                 lbl.configure(text=f"{_CIRCLED[i-1]} {name}",
-                              foreground=CLR_INK_SOFT, font=(ff, 10))
+                              foreground=CLR_INK_SOFT, font=(ff, 9))
         self.lbl_next_step.configure(text=self._guide_hint(step))
         self._sync_guide_cta()
 
@@ -1704,11 +1716,11 @@ class FanqieGUI:
             self._guide_auto = collapsed
         if collapsed:
             self._guide_frame.pack_forget()
-            self._guide_stub.pack(fill="x", padx=12, pady=(6, 0),
+            self._guide_stub.pack(fill="x", pady=(0, 8),
                                   before=self._acct_frame)
         else:
             self._guide_stub.pack_forget()
-            self._guide_frame.pack(fill="x", padx=12, pady=(6, 0),
+            self._guide_frame.pack(fill="x", pady=(0, 8),
                                    before=self._acct_frame)
             self._update_guidance()
 
@@ -1796,10 +1808,10 @@ class FanqieGUI:
         win.geometry(f"+{x}+{y}")
         win.focus_set()
 
-    def _add_help(self, parent, key: str, side="right"):
+    def _add_help(self, parent, key: str, side="right", style="TLabel"):
         """在某区块行内放一个 (?) 帮助入口。"""
-        lbl = ttk.Label(parent, text="(?)", foreground=CLR_INK_SOFT,
-                        cursor="hand2")
+        lbl = ttk.Label(parent, text="(?)", style=style,
+                        foreground=CLR_INK_SOFT, cursor="hand2")
         lbl.pack(side=side, padx=6)
         lbl.bind("<Button-1>", lambda e: self._section_help(key, e))
         return lbl
@@ -1814,44 +1826,42 @@ class FanqieGUI:
         win = tk.Toplevel(self.root)
         self._welcome_win = win
         win.title("新手引导")
+        win.configure(background=CLR_SURFACE)
         win.resizable(False, False)
         win.transient(self.root)
         try:
             win.grab_set()
         except tk.TclError:
             pass
-        body = ttk.Frame(win, padding=16)
+        body = ttk.Frame(win, padding=18)
         body.pack(fill="both", expand=True)
-        ttk.Label(body, text="欢迎使用番茄作家连载发布工作台",
-                  font=(self._ff, 13, "bold")).pack(anchor="w", pady=(0, 8))
+        ttk.Label(body, text="欢迎使用 Fanqie Studio · 番茄连载发布工作台",
+                  font=(self._ff, 12, "bold"), foreground=CLR_SCHED_D).pack(
+                      anchor="w", pady=(0, 10))
         steps = [
-            "① 登录：点「登录 / 新建」，在弹出的浏览器里登录番茄账号。",
-            "② 选作品：点作品行右侧的「↻」刷新列表，选择一部作品。",
-            "③ 选章节文件夹：默认 chapters/，每个 .md 或 .txt（纯文本）文件是一章。",
-            "④ 上传/修改：选好「操作模式」后点「开始上传」。",
+            "① 登录：点击顶部导航栏「登录 / 新建」，在浏览器中完成番茄账号登录。",
+            "② 选作品：在左侧「作品与本地章节」点击「↻」刷新列表并选中作品。",
+            "③ 选目录：指定本地章节文件夹（默认 chapters/，支持 .md / .txt 与子目录分卷）。",
+            "④ 执行任务：配置发布策略与排期，点击左侧底部「开始上传」。",
         ]
         for s in steps:
-            ttk.Label(body, text=s, font=(self._ff, 10)).pack(anchor="w", pady=1)
+            ttk.Label(body, text=s, font=(self._ff, 10)).pack(anchor="w", pady=2)
         ttk.Label(
             body,
-            text="顶部「新手引导」那行右边有颗「下一步」按钮，"
-                 "它会跟着进度变成当前该做的那一步（登录 → 刷新作品 → "
-                 "选文件夹 → 开始上传），点它就行。",
-            font=(self._ff, 9), foreground=CLR_TOMATO_D, wraplength=420,
-            justify="left").pack(anchor="w", pady=(6, 0))
+            text="左侧顶部「新手引导」提供一键「下一步」快捷按钮，随当前进度自动切换动作。",
+            font=(self._ff, 9), foreground=CLR_TOMATO_D, wraplength=440,
+            justify="left").pack(anchor="w", pady=(8, 0))
         ttk.Label(
             body,
-            text="窗口最底下那条行动条：左边红底的是「开始上传」（跑起来后变成"
-                 "「停止」）；竖线之后那四个是出问题时才用的工具——"
-                 "先点「检查缺口」查一遍，报告里会直接写明该用后面哪一个。",
-            font=(self._ff, 9), foreground=CLR_TOMATO_D, wraplength=420,
+            text="右侧顶部「诊断与维护」工具栏提供缺口体检、排期修复、章节重排与草稿清理；"
+                 "下方全高工作区可实时预览本地章节、远程分卷树与运行日志。",
+            font=(self._ff, 9), foreground=CLR_SCHED_TX, wraplength=440,
             justify="left").pack(anchor="w", pady=(4, 0))
         ttk.Label(
             body,
-            text="提示：登录框里填的是「本地账号名称」（用于区分多个账号），"
-                 "不是番茄笔名；真正的登录在浏览器里完成。",
-            font=(self._ff, 9), foreground=CLR_SCHED_D, wraplength=420,
-            justify="left").pack(anchor="w", pady=(10, 12))
+            text="提示：登录弹窗填写的「本地账号名称」仅用于本地多账号区分，并非番茄笔名。",
+            font=(self._ff, 9), foreground=CLR_INK_SOFT, wraplength=440,
+            justify="left").pack(anchor="w", pady=(8, 12))
         btn_row = ttk.Frame(body)
         btn_row.pack(fill="x")
         lbl_doc = ttk.Label(btn_row, text="查看完整说明 (GitHub)",
@@ -2121,11 +2131,11 @@ class FanqieGUI:
         if mode == getattr(self, "_preview_view_mode", "text"):
             return
         if mode == "table":
-            self.txt_preview.pack_forget()
-            self._tree_frame.pack(fill="both", expand=True, padx=2, pady=(0, 6))
+            self._txt_prev_frame.pack_forget()
+            self._tree_frame.pack(fill="both", expand=True, padx=6, pady=(0, 8))
         else:
             self._tree_frame.pack_forget()
-            self.txt_preview.pack(fill="both", expand=True, padx=1, pady=(0, 6))
+            self._txt_prev_frame.pack(fill="both", expand=True, padx=6, pady=(0, 8))
         self._preview_view_mode = mode
 
     def _set_preview(self, text, *, tail=False):
@@ -4829,6 +4839,7 @@ class FanqieGUI:
     def _show_upload_report_dialog(self, report: dict, cancelled: bool = False):
         """展示上传完成明细窗口：汇总卡片 + 分卷明细 + 章节明细（支持一键复制）。"""
         win = tk.Toplevel(self.root)
+        win.configure(background=CLR_SURFACE)
         win.title("已停止 - 执行明细" if cancelled else "上传完成明细")
         win.geometry("760x520")
         win.minsize(640, 400)
@@ -4859,7 +4870,7 @@ class FanqieGUI:
         )
         if vols:
             stat_text += f"    |    分卷：新建 {v_created} / 同名跳过 {v_skipped}"
-        ttk.Label(top, text=stat_text, foreground="#1F2937").pack(anchor="w", pady=(6, 0))
+        ttk.Label(top, text=stat_text, foreground=CLR_INK_SOFT).pack(anchor="w", pady=(6, 0))
 
         # 选项卡：章节明细 / 分卷明细
         nb = ttk.Notebook(win)
@@ -4878,9 +4889,9 @@ class FanqieGUI:
         for cid, hd, w, anc, st in ch_cols:
             tv_ch.heading(cid, text=hd)
             tv_ch.column(cid, width=w, anchor=anc, stretch=st)
-        tv_ch.tag_configure("ok", foreground="#1B5E20", background="#F1F8E9")
-        tv_ch.tag_configure("skip", foreground="#1565C0", background="#E3F2FD")
-        tv_ch.tag_configure("err", foreground="#B71C1C", background="#FFEBEE")
+        tv_ch.tag_configure("ok", foreground="#6EE7B7", background="#0D2922")
+        tv_ch.tag_configure("skip", foreground="#7DD3FC", background="#0F263D")
+        tv_ch.tag_configure("err", foreground="#FDA4AF", background="#33141C")
         sb1 = ttk.Scrollbar(t_ch, orient="vertical", command=tv_ch.yview)
         tv_ch.configure(yscrollcommand=sb1.set)
         sb1.pack(side="right", fill="y")
@@ -4906,9 +4917,9 @@ class FanqieGUI:
             for cid, hd, w, anc, st in v_cols:
                 tv_v.heading(cid, text=hd)
                 tv_v.column(cid, width=w, anchor=anc, stretch=st)
-            tv_v.tag_configure("created", foreground="#1B5E20", background="#F1F8E9")
-            tv_v.tag_configure("skipped", foreground="#1565C0", background="#E3F2FD")
-            tv_v.tag_configure("failed", foreground="#B71C1C", background="#FFEBEE")
+            tv_v.tag_configure("created", foreground="#6EE7B7", background="#0D2922")
+            tv_v.tag_configure("skipped", foreground="#7DD3FC", background="#0F263D")
+            tv_v.tag_configure("failed", foreground="#FDA4AF", background="#33141C")
             sb2 = ttk.Scrollbar(t_v, orient="vertical", command=tv_v.yview)
             tv_v.configure(yscrollcommand=sb2.set)
             sb2.pack(side="right", fill="y")
@@ -5667,6 +5678,7 @@ class FanqieGUI:
         pub_bad = audit.get("pub_bad") or []
 
         dlg = tk.Toplevel(self.root)
+        dlg.configure(background=CLR_SURFACE)
         dlg.title(BTN_REMAP.rstrip("…"))
         dlg.transient(self.root)
         dlg.resizable(False, False)
@@ -5702,7 +5714,7 @@ class FanqieGUI:
         lb_lim = ttk.Label(frm, text="本次最多")
         en_lim = ttk.Entry(frm, textvariable=lim, width=14)
         lb_lim_hint = ttk.Label(frm, text="留空=不限；先跑一批看效果")
-        head = ttk.Label(frm, text="", foreground="#5a5a5a", justify="left")
+        head = ttk.Label(frm, text="", foreground=CLR_INK_SOFT, justify="left")
         lb_buf = ttk.Label(frm, text="闭环处理", font=("", 10, "bold"))
         rb_buf_skip = ttk.Radiobutton(
             frm, text="跳过（闭环留着不动）", variable=buf_mode, value="skip")
@@ -5715,13 +5727,13 @@ class FanqieGUI:
         en_buf = ttk.Entry(frm, textvariable=buf_file, width=40,
                            state="disabled")
         bt_buf = ttk.Button(frm, text="选择…", state="disabled")
-        warn = ttk.Label(frm, foreground="#c0392b", wraplength=500,
+        warn = ttk.Label(frm, foreground=CLR_WARN, wraplength=500,
                          justify="left", text="")
         # 错误提示走 StringVar + textvariable：Label 没有 set()。写成 Label 再
         # err.set(...) 会在校验分支里抛 AttributeError —— 而异常恰好又发生在
         # 放行之前，于是"看起来拦住了"，实际上一行提示都没显示过。
         err = tk.StringVar(value="")
-        err_lb = ttk.Label(frm, foreground="#c0392b", justify="left",
+        err_lb = ttk.Label(frm, foreground=CLR_WARN, justify="left",
                            textvariable=err)
         row = {}
 
