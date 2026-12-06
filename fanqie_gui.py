@@ -208,32 +208,170 @@ SECTION_HELP = {
 }
 
 # ---------------------------------------------------------------------------
-# 视觉规范：暗夜星靛工作台（Nocturnal Slate & Indigo Studio）
-#   三层深色明度层次：深邃底布 (#0B1120) → 浮起卡片 (#162033) → 内凹输入/表格 (#0F172A)
-#   星靛蓝 (#6366F1 / #818CF8) = 主行动与核心焦点；天青 (#06B6D4 / #22D3EE) = 排期与连载节奏。
+# 双主题视觉规范：暗夜星靛（dark） / 晴空浅蓝（light）
+#   均采用三层明度层次（底布 → 浮起卡片 → 内凹输入/表格），星靛蓝为主行动，天青为排期节奏。
 # ---------------------------------------------------------------------------
-CLR_BASE      = "#0B1120"   # 最底层深色画布
-CLR_SURFACE   = "#162033"   # 卡片 / 选项卡面板 / 弹窗表面
-CLR_HEADER    = "#111827"   # 顶部导航栏底色
-CLR_FIELD     = "#0F172A"   # 输入框 / 表格 / 日志控制台底色
-CLR_INK       = "#F1F5F9"   # 主文字（高对比冷白）
-CLR_INK_SOFT  = "#94A3B8"   # 次要文字 / 说明
-CLR_HAIRLINE  = "#293548"   # 发丝分隔线 / 卡片描边
-CLR_TOMATO    = "#6366F1"   # 星靛蓝：主按钮 + 焦点装饰条
-CLR_TOMATO_D  = "#818CF8"   # 亮靛蓝：深色底上的链接 / 选中态文字
-CLR_ACCENT_P  = "#4F46E5"   # 主按钮悬停/按下深靛
-CLR_SCHED     = "#06B6D4"   # 天青色：排期 / 定时 / 进度条
-CLR_SCHED_D   = "#22D3EE"   # 亮青色：深色底上的标题与强调
-CLR_SCHED_TX  = "#38BDF8"   # 天空蓝：状态/倒计时正文（深色底高可读）
-CLR_BTN_BG    = "#1E293B"   # 普通扁平按钮底
-CLR_BTN_HOV   = "#283548"   # 按钮悬停底
-CLR_BTN_ACT   = "#334155"   # 按钮按下底
-CLR_TAB_BG    = "#111827"   # 未选中选项卡底
-CLR_TIP_BG    = "#020617"   # tooltip 极深底
-CLR_OK        = "#34D399"   # 翡翠绿：已登录 / 完成
-CLR_WARN      = "#FB7185"   # 珊瑚红：未登录 / 错误 / 警告
-CLR_BRAND_TX  = "#FFFFFF"   # 品牌/主按钮纯白文字
-CLR_BRAND_SUB = "#C7D2FE"   # 浅靛辅助文字
+THEMES = {
+    "dark": {
+        "BASE": "#0B1120",
+        "SURFACE": "#162033",
+        "HEADER": "#111827",
+        "FIELD": "#0F172A",
+        "INK": "#F1F5F9",
+        "INK_SOFT": "#94A3B8",
+        "HAIRLINE": "#293548",
+        "TOMATO": "#6366F1",
+        "TOMATO_D": "#818CF8",
+        "ACCENT_P": "#4F46E5",
+        "PRIM_ACT": "#4338CA",
+        "PRIM_DIS_BG": "#1E293B",
+        "PRIM_DIS_FG": "#64748B",
+        "SCHED": "#06B6D4",
+        "SCHED_D": "#22D3EE",
+        "SCHED_TX": "#38BDF8",
+        "BTN_BG": "#1E293B",
+        "BTN_HOV": "#283548",
+        "BTN_ACT": "#334155",
+        "BTN_DIS_BG": "#111827",
+        "BTN_DIS_FG": "#475569",
+        "TOOL_FG": "#CBD5E1",
+        "TOOL_ACT_FG": "#FFFFFF",
+        "TAB_BG": "#111827",
+        "TAB_HOV": "#1A2538",
+        "TIP_BG": "#020617",
+        "TIP_FG": "#F1F5F9",
+        "OK": "#34D399",
+        "WARN": "#FB7185",
+        "BRAND_TX": "#FFFFFF",
+        "BRAND_SUB": "#C7D2FE",
+        "ENTRY_DIS_BG": "#111827",
+        "ENTRY_DIS_FG": "#64748B",
+        "GUIDE_HOV": "#0F293A",
+        "GUIDE_ACT": "#164E63",
+        "CHK_EDGE": "#475569",
+        "CHK_DIS_EDGE": "#293548",
+        "CHK_DIS_BG": "#111827",
+        "CHK_DIS_CHK_BG": "#334155",
+        "CHK_DIS_TICK": "#94A3B8",
+        "TREE_HD_BG": "#1E293B",
+        "TREE_HD_FG": "#E2E8F0",
+        "TREE_HD_HOV": "#283548",
+        "TREE_SEL_BG": "#312E81",
+        "TREE_SEL_FG": "#FFFFFF",
+        "TREE_ODD": "#111A2B",
+        "TREE_EVEN": "#0F172A",
+        "TREE_PUB_BG": "#0D2922",
+        "TREE_PUB_FG": "#6EE7B7",
+        "TREE_WARN_BG": "#2D220D",
+        "TREE_WARN_FG": "#FCD34D",
+        "TREE_VOL_BG": "#1E293B",
+        "TREE_VOL_FG": "#E2E8F0",
+        "TREE_SCHED_BG": "#0F263D",
+        "TREE_SCHED_FG": "#7DD3FC",
+        "TREE_ERR_BG": "#33141C",
+        "TREE_ERR_FG": "#FDA4AF",
+        "LOG_FG": "#E2E8F0",
+    },
+    "light": {
+        "BASE": "#F1F5F9",
+        "SURFACE": "#FFFFFF",
+        "HEADER": "#FFFFFF",
+        "FIELD": "#F8FAFC",
+        "INK": "#0F172A",
+        "INK_SOFT": "#64748B",
+        "HAIRLINE": "#CBD5E1",
+        "TOMATO": "#4F46E5",
+        "TOMATO_D": "#4338CA",
+        "ACCENT_P": "#4338CA",
+        "PRIM_ACT": "#3730A3",
+        "PRIM_DIS_BG": "#CBD5E1",
+        "PRIM_DIS_FG": "#64748B",
+        "SCHED": "#0284C7",
+        "SCHED_D": "#0369A1",
+        "SCHED_TX": "#0369A1",
+        "BTN_BG": "#F1F5F9",
+        "BTN_HOV": "#E2E8F0",
+        "BTN_ACT": "#CBD5E1",
+        "BTN_DIS_BG": "#F8FAFC",
+        "BTN_DIS_FG": "#94A3B8",
+        "TOOL_FG": "#334155",
+        "TOOL_ACT_FG": "#0F172A",
+        "TAB_BG": "#E2E8F0",
+        "TAB_HOV": "#EEF2F6",
+        "TIP_BG": "#0F172A",
+        "TIP_FG": "#F8FAFC",
+        "OK": "#059669",
+        "WARN": "#E11D48",
+        "BRAND_TX": "#FFFFFF",
+        "BRAND_SUB": "#E0E7FF",
+        "ENTRY_DIS_BG": "#F1F5F9",
+        "ENTRY_DIS_FG": "#94A3B8",
+        "GUIDE_HOV": "#E0F2FE",
+        "GUIDE_ACT": "#BAE6FD",
+        "CHK_EDGE": "#94A3B8",
+        "CHK_DIS_EDGE": "#CBD5E1",
+        "CHK_DIS_BG": "#F1F5F9",
+        "CHK_DIS_CHK_BG": "#CBD5E1",
+        "CHK_DIS_TICK": "#FFFFFF",
+        "TREE_HD_BG": "#F1F5F9",
+        "TREE_HD_FG": "#1E293B",
+        "TREE_HD_HOV": "#E2E8F0",
+        "TREE_SEL_BG": "#E0E7FF",
+        "TREE_SEL_FG": "#1E1B4B",
+        "TREE_ODD": "#F8FAFC",
+        "TREE_EVEN": "#FFFFFF",
+        "TREE_PUB_BG": "#ECFDF5",
+        "TREE_PUB_FG": "#047857",
+        "TREE_WARN_BG": "#FFFBEB",
+        "TREE_WARN_FG": "#B45309",
+        "TREE_VOL_BG": "#E2E8F0",
+        "TREE_VOL_FG": "#0F172A",
+        "TREE_SCHED_BG": "#EFF6FF",
+        "TREE_SCHED_FG": "#1D4ED8",
+        "TREE_ERR_BG": "#FFF1F2",
+        "TREE_ERR_FG": "#BE123C",
+        "LOG_FG": "#1E293B",
+    },
+}
+
+_ACTIVE_THEME = THEMES["dark"]
+
+
+def _apply_theme_globals(theme_name: str) -> dict:
+    """将指定主题色板同步到模块级 CLR_* 常量，确保全文件所有方法自动跟随当前主题。"""
+    global _ACTIVE_THEME
+    global CLR_BASE, CLR_SURFACE, CLR_HEADER, CLR_FIELD, CLR_INK, CLR_INK_SOFT
+    global CLR_HAIRLINE, CLR_TOMATO, CLR_TOMATO_D, CLR_ACCENT_P, CLR_SCHED
+    global CLR_SCHED_D, CLR_SCHED_TX, CLR_BTN_BG, CLR_BTN_HOV, CLR_BTN_ACT
+    global CLR_TAB_BG, CLR_TIP_BG, CLR_OK, CLR_WARN, CLR_BRAND_TX, CLR_BRAND_SUB
+    t = THEMES.get(theme_name, THEMES["dark"])
+    _ACTIVE_THEME = t
+    CLR_BASE      = t["BASE"]
+    CLR_SURFACE   = t["SURFACE"]
+    CLR_HEADER    = t["HEADER"]
+    CLR_FIELD     = t["FIELD"]
+    CLR_INK       = t["INK"]
+    CLR_INK_SOFT  = t["INK_SOFT"]
+    CLR_HAIRLINE  = t["HAIRLINE"]
+    CLR_TOMATO    = t["TOMATO"]
+    CLR_TOMATO_D  = t["TOMATO_D"]
+    CLR_ACCENT_P  = t["ACCENT_P"]
+    CLR_SCHED     = t["SCHED"]
+    CLR_SCHED_D   = t["SCHED_D"]
+    CLR_SCHED_TX  = t["SCHED_TX"]
+    CLR_BTN_BG    = t["BTN_BG"]
+    CLR_BTN_HOV   = t["BTN_HOV"]
+    CLR_BTN_ACT   = t["BTN_ACT"]
+    CLR_TAB_BG    = t["TAB_BG"]
+    CLR_TIP_BG    = t["TIP_BG"]
+    CLR_OK        = t["OK"]
+    CLR_WARN      = t["WARN"]
+    CLR_BRAND_TX  = t["BRAND_TX"]
+    CLR_BRAND_SUB = t["BRAND_SUB"]
+    return t
+
+
+_apply_theme_globals("dark")
 
 
 # 高 DPI 支持 (Windows)
@@ -514,24 +652,34 @@ class FanqieGUI:
         self._auto_run = False            # 守护同步弹窗阶段（定时触发时为 True）
         self._auto_run_pending = False    # 跨异步任务，供 _upload_done 抑制完成弹窗
 
+        self._theme_name = self._gui_state.get("theme", "dark")
+        if self._theme_name not in THEMES:
+            self._theme_name = "dark"
+        _apply_theme_globals(self._theme_name)
+        self._theme_hairlines: list[tk.Frame] = []
+        self._theme_accent_bars: list[tuple[tk.Frame, bool]] = []
+        self._theme_fg_widgets: list[tuple[tk.Widget, str]] = []
+
         self._setup_style()
         self._build_ui()
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
 
     # -----------------------------------------------------------------------
-    # 视觉主题
+    # 视觉主题（支持暗夜星靛 / 晴空浅蓝实时无刷新切换）
     # -----------------------------------------------------------------------
     def _install_check_indicator(self, style):
-        """自定义暗色圆角质感勾选框：未选=深蓝空框，选中=星靛实心+白色对勾。"""
+        """自定义勾选框图标；切主题时原地重绘 PhotoImage，无需重建 element。"""
+        t = _ACTIVE_THEME
         box, pad = 16, 2
-        def mk(checked, disabled=False):
-            img = tk.PhotoImage(width=box, height=box)
+        existing = getattr(self, "_chk_imgs", None)
+
+        def paint(img, checked, disabled=False):
             if disabled:
-                edge = "#293548"
-                fill = "#334155" if checked else "#111827"
+                edge = t["CHK_DIS_EDGE"]
+                fill = t["CHK_DIS_CHK_BG"] if checked else t["CHK_DIS_BG"]
             else:
-                edge = CLR_TOMATO if checked else "#475569"
-                fill = CLR_TOMATO if checked else CLR_FIELD
+                edge = t["TOMATO"] if checked else t["CHK_EDGE"]
+                fill = t["TOMATO"] if checked else t["FIELD"]
             img.put(fill, to=(0, 0, box, box))
             for i in range(box):
                 img.put(edge, to=(i, 0, i + 1, 1))
@@ -539,7 +687,7 @@ class FanqieGUI:
                 img.put(edge, to=(0, i, 1, i + 1))
                 img.put(edge, to=(box - 1, i, box, i + 1))
             if checked:
-                c = "#FFFFFF" if not disabled else "#94A3B8"
+                c = "#FFFFFF" if not disabled else t["CHK_DIS_TICK"]
                 for k in range(4):
                     x, y = 3 + k, 7 + k
                     img.put(c, to=(x, y, x + 2, y + 2))
@@ -548,7 +696,16 @@ class FanqieGUI:
                     img.put(c, to=(x, y, x + 2, y + 2))
             return img
 
-        self._chk_imgs = (mk(False), mk(True), mk(False, True), mk(True, True))
+        specs = [(False, False), (True, False), (False, True), (True, True)]
+        if existing and len(existing) == 4:
+            for img, (chk, dis) in zip(existing, specs):
+                paint(img, chk, dis)
+            return
+
+        self._chk_imgs = tuple(
+            paint(tk.PhotoImage(width=box, height=box), chk, dis)
+            for chk, dis in specs
+        )
         try:
             style.element_create("Tick.indicator", "image", self._chk_imgs[0],
                                  ("disabled", "selected", self._chk_imgs[3]),
@@ -565,17 +722,19 @@ class FanqieGUI:
             pass
 
     def _setup_style(self):
-        """套用 clam 主题 + 暗夜星靛工作台（Nocturnal Slate & Indigo）三层深色体系。"""
+        """根据当前激活主题色板（dark / light）配置全部 ttk 样式。"""
         import tkinter.font as tkfont
+        t = _ACTIVE_THEME
         style = ttk.Style(self.root)
         try:
             style.theme_use("clam")
         except tk.TclError:
             pass
-        fams = set(tkfont.families())
-        self._ff = next(
-            (f for f in ("Microsoft YaHei UI", "Microsoft YaHei", "微软雅黑")
-             if f in fams), "TkDefaultFont")
+        if not hasattr(self, "_ff"):
+            fams = set(tkfont.families())
+            self._ff = next(
+                (f for f in ("Microsoft YaHei UI", "Microsoft YaHei", "微软雅黑")
+                 if f in fams), "TkDefaultFont")
         ff = self._ff
 
         base_sz = 10
@@ -593,22 +752,21 @@ class FanqieGUI:
                         font=(ff, base_sz))
         style.map("TCheckbutton",
                   background=[("active", CLR_SURFACE)],
-                  foreground=[("selected", CLR_INK), ("disabled", "#64748B")])
+                  foreground=[("selected", CLR_INK), ("disabled", t["ENTRY_DIS_FG"])])
         self._install_check_indicator(style)
         style.configure("TRadiobutton", background=CLR_SURFACE, foreground=CLR_INK,
                         indicatorbackground=CLR_FIELD, indicatorforeground=CLR_TOMATO,
                         font=(ff, base_sz))
         style.map("TRadiobutton",
                   background=[("active", CLR_SURFACE)],
-                  foreground=[("selected", CLR_SCHED_D), ("disabled", "#64748B")],
+                  foreground=[("selected", CLR_SCHED_D), ("disabled", t["ENTRY_DIS_FG"])],
                   indicatorbackground=[("selected", CLR_TOMATO), ("active", CLR_BTN_BG)])
-        # 操作模式单选
         style.configure("Mode.TRadiobutton", background=CLR_SURFACE,
                         foreground=CLR_INK, indicatorbackground=CLR_FIELD,
                         font=(ff, 11, "bold"))
         style.map("Mode.TRadiobutton",
                   background=[("active", CLR_SURFACE)],
-                  foreground=[("selected", CLR_SCHED_D), ("disabled", "#64748B")],
+                  foreground=[("selected", CLR_SCHED_D), ("disabled", t["ENTRY_DIS_FG"])],
                   indicatorbackground=[("selected", CLR_TOMATO), ("active", CLR_BTN_BG)])
 
         # 输入类
@@ -620,16 +778,16 @@ class FanqieGUI:
                             selectbackground=CLR_TOMATO, selectforeground="#FFFFFF",
                             padding=4, font=(ff, base_sz))
         style.map("TEntry",
-                  fieldbackground=[("readonly", CLR_FIELD), ("disabled", "#111827")],
-                  foreground=[("readonly", CLR_INK), ("disabled", "#64748B")],
+                  fieldbackground=[("readonly", CLR_FIELD), ("disabled", t["ENTRY_DIS_BG"])],
+                  foreground=[("readonly", CLR_INK), ("disabled", t["ENTRY_DIS_FG"])],
                   bordercolor=[("focus", CLR_TOMATO)])
         style.map("TCombobox",
-                  fieldbackground=[("readonly", CLR_FIELD), ("disabled", "#111827")],
-                  foreground=[("readonly", CLR_INK), ("disabled", "#64748B")],
+                  fieldbackground=[("readonly", CLR_FIELD), ("disabled", t["ENTRY_DIS_BG"])],
+                  foreground=[("readonly", CLR_INK), ("disabled", t["ENTRY_DIS_FG"])],
                   bordercolor=[("focus", CLR_TOMATO)])
         style.map("TSpinbox",
-                  fieldbackground=[("disabled", "#111827")],
-                  foreground=[("disabled", "#64748B")],
+                  fieldbackground=[("disabled", t["ENTRY_DIS_BG"])],
+                  foreground=[("disabled", t["ENTRY_DIS_FG"])],
                   bordercolor=[("focus", CLR_TOMATO)])
         self.root.option_add("*TCombobox*Listbox.font", (ff, base_sz))
         self.root.option_add("*TCombobox*Listbox.background", CLR_SURFACE)
@@ -637,39 +795,39 @@ class FanqieGUI:
         self.root.option_add("*TCombobox*Listbox.selectBackground", CLR_TOMATO)
         self.root.option_add("*TCombobox*Listbox.selectForeground", "#FFFFFF")
 
-        # 暗色滚动条
+        # 滚动条
         style.configure("TScrollbar", background=CLR_BTN_BG, troughcolor=CLR_FIELD,
                         bordercolor=CLR_FIELD, arrowcolor=CLR_INK_SOFT,
                         lightcolor=CLR_BTN_BG, darkcolor=CLR_BTN_BG)
         style.map("TScrollbar",
                   background=[("active", CLR_BTN_ACT), ("pressed", CLR_TOMATO)])
 
-        # 普通按钮：深邃板岩扁平按钮
+        # 普通按钮
         style.configure("TButton", background=CLR_BTN_BG, foreground=CLR_INK,
                         bordercolor=CLR_HAIRLINE, relief="flat",
                         padding=(11, 5), font=(ff, base_sz))
         style.map("TButton",
                   background=[("active", CLR_BTN_HOV), ("pressed", CLR_BTN_ACT),
-                              ("disabled", "#111827")],
-                  foreground=[("disabled", "#475569")],
-                  bordercolor=[("active", "#475569")])
+                              ("disabled", t["BTN_DIS_BG"])],
+                  foreground=[("disabled", t["BTN_DIS_FG"])],
+                  bordercolor=[("active", CLR_INK_SOFT)])
         # 导航栏小按钮
         style.configure("Nav.TButton", background=CLR_BTN_BG, foreground=CLR_INK,
                         bordercolor=CLR_HAIRLINE, relief="flat",
                         padding=(10, 4), font=(ff, 9))
         style.map("Nav.TButton",
                   background=[("active", CLR_BTN_HOV), ("pressed", CLR_BTN_ACT),
-                              ("disabled", "#111827")],
-                  foreground=[("disabled", "#475569")])
-        # 主行动按钮：醒目星靛蓝实心
+                              ("disabled", t["BTN_DIS_BG"])],
+                  foreground=[("disabled", t["BTN_DIS_FG"])])
+        # 主行动按钮
         style.configure("Primary.TButton", background=CLR_TOMATO,
                         foreground=CLR_BRAND_TX, bordercolor=CLR_TOMATO,
                         relief="flat", padding=(18, 10), font=(ff, 11, "bold"))
         style.map("Primary.TButton",
-                  background=[("active", CLR_ACCENT_P), ("pressed", "#4338CA"),
-                              ("disabled", "#1E293B")],
-                  foreground=[("disabled", "#64748B")],
-                  bordercolor=[("disabled", "#1E293B")])
+                  background=[("active", CLR_ACCENT_P), ("pressed", t["PRIM_ACT"]),
+                              ("disabled", t["PRIM_DIS_BG"])],
+                  foreground=[("disabled", t["PRIM_DIS_FG"])],
+                  bordercolor=[("disabled", t["PRIM_DIS_BG"])])
         # 图标按钮
         style.configure("Icon.TButton", background=CLR_BTN_BG, foreground=CLR_INK,
                         bordercolor=CLR_HAIRLINE, font=(ff, 13), padding=(8, 3))
@@ -688,32 +846,32 @@ class FanqieGUI:
 
         # 维护/诊断工具栏按钮
         style.configure("Tool.TButton", background=CLR_BTN_BG,
-                        foreground="#CBD5E1", bordercolor=CLR_HAIRLINE,
+                        foreground=t["TOOL_FG"], bordercolor=CLR_HAIRLINE,
                         relief="flat", padding=(11, 5), font=(ff, 9))
         style.map("Tool.TButton",
                   background=[("active", CLR_BTN_HOV), ("pressed", CLR_BTN_ACT),
-                              ("disabled", "#111827")],
-                  foreground=[("active", "#FFFFFF"), ("disabled", "#475569")],
+                              ("disabled", t["BTN_DIS_BG"])],
+                  foreground=[("active", t["TOOL_ACT_FG"]), ("disabled", t["BTN_DIS_FG"])],
                   bordercolor=[("active", CLR_SCHED)])
 
-        # 引导栏「下一步」按钮：天青描边 + 亮青文字
+        # 引导栏「下一步」按钮
         style.configure("Guide.TButton", background=CLR_SURFACE,
                         foreground=CLR_SCHED_D, bordercolor=CLR_SCHED,
                         relief="flat", borderwidth=1, padding=(11, 4),
                         font=(ff, 9, "bold"))
         style.map("Guide.TButton",
-                  background=[("active", "#0F293A"), ("pressed", "#164E63"),
+                  background=[("active", t["GUIDE_HOV"]), ("pressed", t["GUIDE_ACT"]),
                               ("disabled", CLR_SURFACE)],
-                  foreground=[("disabled", "#475569")],
+                  foreground=[("disabled", t["BTN_DIS_FG"])],
                   bordercolor=[("disabled", CLR_HAIRLINE)])
         style.configure("GuideSlim.TButton", background=CLR_SURFACE,
                         foreground=CLR_SCHED_D, bordercolor=CLR_SCHED,
                         relief="flat", borderwidth=1, padding=(9, 2),
                         font=(ff, 9, "bold"))
         style.map("GuideSlim.TButton",
-                  background=[("active", "#0F293A"), ("pressed", "#164E63"),
+                  background=[("active", t["GUIDE_HOV"]), ("pressed", t["GUIDE_ACT"]),
                               ("disabled", CLR_SURFACE)],
-                  foreground=[("disabled", "#475569")],
+                  foreground=[("disabled", t["BTN_DIS_FG"])],
                   bordercolor=[("disabled", CLR_HAIRLINE)])
 
         # 卡片 / 标题
@@ -730,39 +888,111 @@ class FanqieGUI:
         style.configure("Treeview", background=CLR_FIELD, fieldbackground=CLR_FIELD,
                         foreground=CLR_INK, rowheight=27, font=(ff, 9),
                         borderwidth=0)
-        style.configure("Treeview.Heading", background="#1E293B", foreground="#E2E8F0",
-                        font=(ff, 9, "bold"), padding=(8, 6), relief="flat",
-                        bordercolor=CLR_HAIRLINE)
+        style.configure("Treeview.Heading", background=t["TREE_HD_BG"],
+                        foreground=t["TREE_HD_FG"], font=(ff, 9, "bold"),
+                        padding=(8, 6), relief="flat", bordercolor=CLR_HAIRLINE)
         style.map("Treeview.Heading",
-                  background=[("active", "#283548")])
-        style.map("Treeview", background=[("selected", "#312E81")],
-                  foreground=[("selected", "#FFFFFF")])
+                  background=[("active", t["TREE_HD_HOV"])])
+        style.map("Treeview", background=[("selected", t["TREE_SEL_BG"])],
+                  foreground=[("selected", t["TREE_SEL_FG"])])
 
-        # 选项卡（章节预览 / 远程分卷 / 运行日志）
+        # 选项卡
         style.configure("TNotebook", background=CLR_BASE, borderwidth=0,
                         tabmargins=(0, 0, 2, 0))
         style.configure("TNotebook.Tab", background=CLR_TAB_BG,
                         foreground=CLR_INK_SOFT, bordercolor=CLR_HAIRLINE,
                         padding=(16, 8), font=(ff, 10))
         style.map("TNotebook.Tab",
-                  background=[("selected", CLR_SURFACE), ("active", "#1A2538")],
+                  background=[("selected", CLR_SURFACE), ("active", t["TAB_HOV"])],
                   foreground=[("selected", CLR_SCHED_D), ("active", CLR_INK)])
 
-        # 进度条：天青色流光感
+        # 进度条
         style.configure("Horizontal.TProgressbar", background=CLR_SCHED,
                         troughcolor=CLR_FIELD, bordercolor=CLR_HAIRLINE,
                         lightcolor=CLR_SCHED, darkcolor=CLR_SCHED)
+
+    def _toggle_theme(self):
+        """在暗夜星靛（dark）与晴空浅蓝（light）之间即时切换，并持久化偏好。"""
+        self._theme_name = "light" if self._theme_name == "dark" else "dark"
+        self._gui_state["theme"] = self._theme_name
+        self._save_gui_state()
+        self._apply_live_theme()
+
+    def _apply_live_theme(self):
+        """将当前主题无刷新应用到所有已创建的控件与表格配色。"""
+        t = _apply_theme_globals(self._theme_name)
+        self._setup_style()
+
+        if hasattr(self, "_sb_canvas"):
+            self._sb_canvas.configure(background=CLR_BASE)
+        for line in self._theme_hairlines:
+            try:
+                line.configure(background=CLR_HAIRLINE)
+            except tk.TclError:
+                pass
+        for bar, is_sched in self._theme_accent_bars:
+            try:
+                bar.configure(background=CLR_SCHED if is_sched else CLR_TOMATO)
+            except tk.TclError:
+                pass
+        for w, key in self._theme_fg_widgets:
+            try:
+                w.configure(foreground=t[key])
+            except tk.TclError:
+                pass
+
+        # 文本区（预览 / 运行日志）
+        for txt, fg_key in (
+            (getattr(self, "txt_preview", None), "INK"),
+            (getattr(self, "txt_log", None), "LOG_FG"),
+        ):
+            if txt is not None:
+                try:
+                    txt.configure(
+                        background=CLR_FIELD, foreground=t[fg_key],
+                        insertbackground=CLR_INK, selectbackground=CLR_TOMATO,
+                        selectforeground="#FFFFFF",
+                        highlightbackground=CLR_HAIRLINE,
+                        highlightcolor=CLR_TOMATO,
+                    )
+                except tk.TclError:
+                    pass
+
+        # 表格行标签配色
+        if hasattr(self, "tree_preview"):
+            self.tree_preview.tag_configure("odd", background=t["TREE_ODD"], foreground=CLR_INK)
+            self.tree_preview.tag_configure("even", background=t["TREE_EVEN"], foreground=CLR_INK)
+            self.tree_preview.tag_configure("published", background=t["TREE_PUB_BG"], foreground=t["TREE_PUB_FG"])
+            self.tree_preview.tag_configure("warn", background=t["TREE_WARN_BG"], foreground=t["TREE_WARN_FG"])
+        if hasattr(self, "tree_remote"):
+            self.tree_remote.tag_configure("vol", background=t["TREE_VOL_BG"], foreground=t["TREE_VOL_FG"])
+            self.tree_remote.tag_configure("ch_pub", background=t["TREE_EVEN"], foreground=t["TREE_PUB_FG"])
+            self.tree_remote.tag_configure("ch_rev", background=t["TREE_WARN_BG"], foreground=t["TREE_WARN_FG"])
+            self.tree_remote.tag_configure("ch_sched", background=t["TREE_SCHED_BG"], foreground=t["TREE_SCHED_FG"])
+
+        # 更新主题切换按钮文案
+        if hasattr(self, "btn_theme"):
+            self.btn_theme.configure(
+                text="☀ 明亮" if self._theme_name == "dark" else "🌙 暗夜"
+            )
+
+        # 刷新动态文字颜色（登录态 / 引导步骤 / 预览摘要）
+        self._refresh_auth_status()
+        self._update_guidance()
+        if not self.uploading:
+            self._refresh_preview()
 
     # -----------------------------------------------------------------------
     # UI 构建
     # -----------------------------------------------------------------------
     def _card(self, parent, title, help_key=None, sched=False):
-        """带发丝描边与顶部左侧光条的暗色卡片。返回 (卡片外框, 内容区)。"""
+        """带发丝描边与顶部左侧光条的卡片。返回 (卡片外框, 内容区)。"""
         card = ttk.Frame(parent, style="Card.TFrame")
         head = ttk.Frame(card)
         head.pack(fill="x", padx=12, pady=(8, 3))
-        tk.Frame(head, width=3, background=CLR_SCHED if sched else CLR_TOMATO
-                 ).pack(side="left", fill="y", padx=(0, 8))
+        bar = tk.Frame(head, width=3, background=CLR_SCHED if sched else CLR_TOMATO)
+        bar.pack(side="left", fill="y", padx=(0, 8))
+        self._theme_accent_bars.append((bar, sched))
         ttk.Label(head, text=title,
                   style="SecSched.TLabel" if sched else "Sec.TLabel").pack(
                       side="left")
@@ -773,7 +1003,7 @@ class FanqieGUI:
         return card, body
 
     def _attach_tooltip(self, widget, text):
-        """给控件加悬停提示（暗夜极深底 + 靛蓝描边）。"""
+        """给控件加悬停提示。"""
         state = {"tip": None}
 
         def show(_):
@@ -792,7 +1022,8 @@ class FanqieGUI:
                 tw.attributes("-topmost", True)
             except tk.TclError:
                 pass
-            tk.Label(tw, text=msg, background=CLR_TIP_BG, foreground=CLR_INK,
+            tk.Label(tw, text=msg, background=CLR_TIP_BG,
+                     foreground=_ACTIVE_THEME["TIP_FG"],
                      font=(self._ff, 9), padx=9, pady=5, justify="left").pack(
                          padx=1, pady=1)
             state["tip"] = tw
@@ -807,7 +1038,7 @@ class FanqieGUI:
         widget.bind("<Destroy>", hide)
 
     def _build_header(self):
-        """顶部极简单行导航栏：品牌标识 + 账号切换器 + 帮助/仓库链接。"""
+        """顶部极简单行导航栏：品牌标识 + 账号切换器 + 主题切换 + 帮助/仓库链接。"""
         ff = self._ff
         header = ttk.Frame(self.root, style="Header.TFrame")
         header.pack(side="top", fill="x")
@@ -818,16 +1049,20 @@ class FanqieGUI:
         # 左侧品牌标识
         brand = ttk.Frame(inner, style="Header.TFrame")
         brand.pack(side="left")
-        ttk.Label(brand, text="◆", style="Header.TLabel",
-                  foreground=CLR_SCHED_D, font=(ff, 14, "bold")).pack(
-                      side="left", padx=(0, 7))
-        ttk.Label(brand, text="Fanqie Studio", style="Header.TLabel",
-                  foreground=CLR_INK, font=(ff, 13, "bold")).pack(side="left")
-        ttk.Label(brand, text="番茄连载发布工作台", style="Header.TLabel",
-                  foreground=CLR_INK_SOFT, font=(ff, 9)).pack(
-                      side="left", padx=(10, 0), pady=(2, 0))
+        lbl_ico = ttk.Label(brand, text="◆", style="Header.TLabel",
+                            foreground=CLR_SCHED_D, font=(ff, 14, "bold"))
+        lbl_ico.pack(side="left", padx=(0, 7))
+        self._theme_fg_widgets.append((lbl_ico, "SCHED_D"))
+        lbl_title = ttk.Label(brand, text="Fanqie Studio", style="Header.TLabel",
+                              foreground=CLR_INK, font=(ff, 13, "bold"))
+        lbl_title.pack(side="left")
+        self._theme_fg_widgets.append((lbl_title, "INK"))
+        lbl_sub = ttk.Label(brand, text="番茄连载发布工作台", style="Header.TLabel",
+                            foreground=CLR_INK_SOFT, font=(ff, 9))
+        lbl_sub.pack(side="left", padx=(10, 0), pady=(2, 0))
+        self._theme_fg_widgets.append((lbl_sub, "INK_SOFT"))
 
-        # 右侧链接
+        # 右侧链接 + 主题切换按钮
         links = ttk.Frame(inner, style="Header.TFrame")
         links.pack(side="right")
         gh = ttk.Label(links, text="GitHub ↗", style="Header.TLabel",
@@ -835,20 +1070,33 @@ class FanqieGUI:
                        font=(ff, 9, "underline"))
         gh.pack(side="right")
         gh.bind("<Button-1>", lambda _: webbrowser.open(GH_URL))
+        self._theme_fg_widgets.append((gh, "TOMATO_D"))
         hlp = ttk.Label(links, text="❓ 帮助", style="Header.TLabel",
                         foreground=CLR_INK_SOFT, cursor="hand2", font=(ff, 9))
         hlp.pack(side="right", padx=(0, 14))
         hlp.bind("<Button-1>", lambda _: self._show_welcome())
+        self._theme_fg_widgets.append((hlp, "INK_SOFT"))
+        self.btn_theme = ttk.Button(
+            links,
+            text="☀ 明亮" if self._theme_name == "dark" else "🌙 暗夜",
+            style="Nav.TButton",
+            command=self._toggle_theme,
+        )
+        self.btn_theme.pack(side="right", padx=(0, 12))
+        self._attach_tooltip(self.btn_theme, "切换暗夜星靛 / 晴空浅蓝界面主题（自动记住选择）")
 
         # 竖分隔线
-        tk.Frame(inner, width=1, background=CLR_HAIRLINE).pack(
-            side="right", fill="y", padx=(12, 14), pady=2)
+        sep1 = tk.Frame(inner, width=1, background=CLR_HAIRLINE)
+        sep1.pack(side="right", fill="y", padx=(12, 14), pady=2)
+        self._theme_hairlines.append(sep1)
 
         # 中右：紧凑账号区
         acct_bar = ttk.Frame(inner, style="Header.TFrame")
         acct_bar.pack(side="right")
-        ttk.Label(acct_bar, text="账号", style="Header.TLabel",
-                  foreground=CLR_INK_SOFT, font=(ff, 9)).pack(side="left")
+        lbl_acct = ttk.Label(acct_bar, text="账号", style="Header.TLabel",
+                             foreground=CLR_INK_SOFT, font=(ff, 9))
+        lbl_acct.pack(side="left")
+        self._theme_fg_widgets.append((lbl_acct, "INK_SOFT"))
         self.account_var = tk.StringVar()
         self.cmb_account = ttk.Combobox(
             acct_bar, textvariable=self.account_var, state="readonly", width=13)
@@ -865,8 +1113,9 @@ class FanqieGUI:
         self._refresh_auth_status()
 
         # 导航栏底部发丝线
-        tk.Frame(self.root, height=1, background=CLR_HAIRLINE).pack(
-            side="top", fill="x")
+        sep2 = tk.Frame(self.root, height=1, background=CLR_HAIRLINE)
+        sep2.pack(side="top", fill="x")
+        self._theme_hairlines.append(sep2)
 
     def _build_ui(self):
         # --- 0. 顶部极简单行导航栏（品牌 + 账号 + 帮助/仓库） ---
@@ -1276,8 +1525,9 @@ class FanqieGUI:
         tool_bar.pack(fill="x", padx=12, pady=7)
         ttk.Label(tool_bar, text="诊断与维护", style="Cap.TLabel").pack(
             side="left", padx=(0, 10))
-        tk.Frame(tool_bar, width=1, background=CLR_HAIRLINE).pack(
-            side="left", fill="y", padx=(0, 10), pady=2)
+        tool_sep = tk.Frame(tool_bar, width=1, background=CLR_HAIRLINE)
+        tool_sep.pack(side="left", fill="y", padx=(0, 10), pady=2)
+        self._theme_hairlines.append(tool_sep)
 
         self.btn_audit = ttk.Button(
             tool_bar, text=BTN_AUDIT, style="Tool.TButton",
@@ -1354,10 +1604,11 @@ class FanqieGUI:
         for cid, heading, w, anchor, stretch in cols_cfg:
             self.tree_preview.heading(cid, text=heading)
             self.tree_preview.column(cid, width=w, minwidth=40, anchor=anchor, stretch=stretch)
-        self.tree_preview.tag_configure("odd", background="#111A2B", foreground=CLR_INK)
-        self.tree_preview.tag_configure("even", background=CLR_FIELD, foreground=CLR_INK)
-        self.tree_preview.tag_configure("published", background="#0D2922", foreground="#6EE7B7")
-        self.tree_preview.tag_configure("warn", background="#2D220D", foreground="#FCD34D")
+        t = _ACTIVE_THEME
+        self.tree_preview.tag_configure("odd", background=t["TREE_ODD"], foreground=CLR_INK)
+        self.tree_preview.tag_configure("even", background=t["TREE_EVEN"], foreground=CLR_INK)
+        self.tree_preview.tag_configure("published", background=t["TREE_PUB_BG"], foreground=t["TREE_PUB_FG"])
+        self.tree_preview.tag_configure("warn", background=t["TREE_WARN_BG"], foreground=t["TREE_WARN_FG"])
         sb_y = ttk.Scrollbar(self._tree_frame, orient="vertical", command=self.tree_preview.yview)
         sb_x = ttk.Scrollbar(self._tree_frame, orient="horizontal", command=self.tree_preview.xview)
         self.tree_preview.configure(yscrollcommand=sb_y.set, xscrollcommand=sb_x.set)
@@ -1411,10 +1662,10 @@ class FanqieGUI:
         self.tree_remote.column("time", width=155, anchor="center", stretch=False)
         self.tree_remote.heading("item_id", text="章节 ID")
         self.tree_remote.column("item_id", width=165, anchor="center", stretch=False)
-        self.tree_remote.tag_configure("vol", background="#1E293B", foreground="#E2E8F0")
-        self.tree_remote.tag_configure("ch_pub", background=CLR_FIELD, foreground="#6EE7B7")
-        self.tree_remote.tag_configure("ch_rev", background="#2D220D", foreground="#FCD34D")
-        self.tree_remote.tag_configure("ch_sched", background="#0F263D", foreground="#7DD3FC")
+        self.tree_remote.tag_configure("vol", background=t["TREE_VOL_BG"], foreground=t["TREE_VOL_FG"])
+        self.tree_remote.tag_configure("ch_pub", background=t["TREE_EVEN"], foreground=t["TREE_PUB_FG"])
+        self.tree_remote.tag_configure("ch_rev", background=t["TREE_WARN_BG"], foreground=t["TREE_WARN_FG"])
+        self.tree_remote.tag_configure("ch_sched", background=t["TREE_SCHED_BG"], foreground=t["TREE_SCHED_FG"])
         sb_ry = ttk.Scrollbar(rem_tree_wrap, orient="vertical", command=self.tree_remote.yview)
         self.tree_remote.configure(yscrollcommand=sb_ry.set)
         sb_ry.pack(side="right", fill="y")
@@ -1427,7 +1678,7 @@ class FanqieGUI:
         log_wrap.pack(fill="both", expand=True, padx=6, pady=(8, 8))
         self.txt_log = tk.Text(
             log_wrap, height=10, state="disabled",
-            font=("Consolas", 10), background=CLR_FIELD, foreground="#E2E8F0",
+            font=("Consolas", 10), background=CLR_FIELD, foreground=t["LOG_FG"],
             insertbackground=CLR_INK, selectbackground=CLR_TOMATO,
             selectforeground="#FFFFFF", relief="flat", borderwidth=0,
             highlightthickness=1, highlightbackground=CLR_HAIRLINE,
@@ -1485,6 +1736,7 @@ class FanqieGUI:
             row_next, text="", foreground=CLR_SCHED_TX, font=(ff, 9),
             wraplength=280, justify="left")
         self.lbl_next_step.pack(side="left", fill="x", expand=True)
+        self._theme_fg_widgets.append((self.lbl_next_step, "SCHED_TX"))
 
         # 收起后的细条入口
         self._guide_stub = ttk.Frame(host, style="Card.TFrame")
@@ -1495,6 +1747,7 @@ class FanqieGUI:
                          font=(ff, 9, "underline"))
         link.pack(side="left")
         link.bind("<Button-1>", lambda _: self._set_guidance_collapsed(False))
+        self._theme_fg_widgets.append((link, "TOMATO_D"))
         self.btn_guide_cta_stub = ttk.Button(
             stub_in, text="下一步", style="GuideSlim.TButton",
             command=self._on_guide_cta)
@@ -1814,6 +2067,7 @@ class FanqieGUI:
                         foreground=CLR_INK_SOFT, cursor="hand2")
         lbl.pack(side=side, padx=6)
         lbl.bind("<Button-1>", lambda e: self._section_help(key, e))
+        self._theme_fg_widgets.append((lbl, "INK_SOFT"))
         return lbl
 
     def _show_welcome(self):
@@ -4892,9 +5146,10 @@ class FanqieGUI:
         for cid, hd, w, anc, st in ch_cols:
             tv_ch.heading(cid, text=hd)
             tv_ch.column(cid, width=w, anchor=anc, stretch=st)
-        tv_ch.tag_configure("ok", foreground="#6EE7B7", background="#0D2922")
-        tv_ch.tag_configure("skip", foreground="#7DD3FC", background="#0F263D")
-        tv_ch.tag_configure("err", foreground="#FDA4AF", background="#33141C")
+        t = _ACTIVE_THEME
+        tv_ch.tag_configure("ok", foreground=t["TREE_PUB_FG"], background=t["TREE_PUB_BG"])
+        tv_ch.tag_configure("skip", foreground=t["TREE_SCHED_FG"], background=t["TREE_SCHED_BG"])
+        tv_ch.tag_configure("err", foreground=t["TREE_ERR_FG"], background=t["TREE_ERR_BG"])
         sb1 = ttk.Scrollbar(t_ch, orient="vertical", command=tv_ch.yview)
         tv_ch.configure(yscrollcommand=sb1.set)
         sb1.pack(side="right", fill="y")
@@ -4920,9 +5175,9 @@ class FanqieGUI:
             for cid, hd, w, anc, st in v_cols:
                 tv_v.heading(cid, text=hd)
                 tv_v.column(cid, width=w, anchor=anc, stretch=st)
-            tv_v.tag_configure("created", foreground="#6EE7B7", background="#0D2922")
-            tv_v.tag_configure("skipped", foreground="#7DD3FC", background="#0F263D")
-            tv_v.tag_configure("failed", foreground="#FDA4AF", background="#33141C")
+            tv_v.tag_configure("created", foreground=t["TREE_PUB_FG"], background=t["TREE_PUB_BG"])
+            tv_v.tag_configure("skipped", foreground=t["TREE_SCHED_FG"], background=t["TREE_SCHED_BG"])
+            tv_v.tag_configure("failed", foreground=t["TREE_ERR_FG"], background=t["TREE_ERR_BG"])
             sb2 = ttk.Scrollbar(t_v, orient="vertical", command=tv_v.yview)
             tv_v.configure(yscrollcommand=sb2.set)
             sb2.pack(side="right", fill="y")
