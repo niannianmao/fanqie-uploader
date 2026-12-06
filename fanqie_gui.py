@@ -4561,10 +4561,12 @@ class FanqieGUI:
         root_dir = Path(self.dir_var.get()) if self.dir_var.get() else None
         skip_pub = bool(getattr(self, "skip_published_var", None) and self.skip_published_var.get())
         auto_vol = bool(getattr(self, "auto_volumes_var", None) and self.auto_volumes_var.get())
-        volume_names = [
-            extract_volume_info(f, root_dir)[1] if auto_vol else ""
+        vol_infos = [
+            extract_volume_info(f, root_dir) if auto_vol else (None, "")
             for f in files
         ]
+        volume_nums = [vi[0] for vi in vol_infos]
+        volume_names = [vi[1] for vi in vol_infos]
         uniq_vols = []
         for vn in volume_names:
             if vn and vn not in uniq_vols:
@@ -4632,6 +4634,7 @@ class FanqieGUI:
                         skip_published=skip_pub,
                         auto_volumes=auto_vol,
                         volume_names=volume_names,
+                        volume_nums=volume_nums,
                         report_out=upload_report)
 
                     await save_auth(context)

@@ -2482,9 +2482,17 @@ def _match_volume_in_list(vols: list[dict], target_norm: str) -> dict | None:
 
 
 async def ensure_volume_on_platform(
-    page, book_id: str, volume_name: str, known_vols: list[dict] | None = None
+    page, book_id: str, volume_name: str, known_vols: list[dict] | None = None,
+    *, rename_default: bool = False,
 ) -> tuple[str, dict | None, list[dict]]:
-    """确保平台上存在指定名称的分卷：同名则跳过，不存在则通过「编辑分卷 -> 新建分卷」创建。
+    """确保平台上存在指定名称的分卷：同名则跳过，不存在则通过「编辑分卷」新建或重命名默认卷。
+
+    番茄「编辑分卷」弹窗（.serial-modal.chapter-volume）真实交互流程：
+      1. 点击「新建分卷」(.chapter-volume-footer-add-volume) 或默认卷编辑图标 (.tomato-edit)
+      2. 在行内输入框 (.chapter-volume-list-item-edit input) 填入卷名（最多 16 字）
+      3. 点击行内绿色对勾 (.chapter-volume-list-item-edit .tomato-confirm) 确认该行
+         （不点行内对勾，底部「确定」按钮会保持 disabled 状态！）
+      4. 点击底部「确定」(.chapter-volume-footer-buttons button.byte-btn-primary) 提交保存
 
     返回 (status, vol_dict, updated_vols)：
       status: "skipped" | "created" | "failed" | "none"
@@ -2506,7 +2514,7 @@ async def ensure_volume_on_platform(
         logger.info(f"  [分卷] 已存在同名分卷「{existing.get('volume_name') or target}」，跳过创建")
         return "skipped", existing, vols
 
-    # 需要新建分卷：先确保在章节管理页
+    # 需要新建/重命名分卷：先确保在章节管理页
     manage_url = CHAPTER_MANAGE_URL_TPL.format(book_id=book_id)
     if not _at_target_path(page.url, manage_url):
         ok = await goto_with_login_retry(page, manage_url)
@@ -2515,113 +2523,209 @@ async def ensure_volume_on_platform(
             return "failed", None, vols
         await page.wait_for_timeout(1500)
 
+    # 判断是否应直接将唯一的「第一卷：默认」重命名为第 1 卷名称
+    do_rename_default = (
+        rename_default
+        and len(vols) == 1
+        and normalize_volume_name(vols[0].get("volume_name") or "") == "默认"
+    )
+
+    modal = page.locator(".serial-modal.chapter-volume").first
     try:
         edit_btn = page.locator("button", has_text="编辑分卷").first
         await edit_btn.wait_for(state="visible", timeout=10000)
         await edit_btn.click()
         await page.wait_for_timeout(800)
 
-        modal = page.locator(".serial-modal.chapter-volume, .byte-modal-wrapper").first
         await modal.wait_for(state="visible", timeout=8000)
 
-        # 点击「新建分卷」
-        add_btn = modal.locator(".chapter-volume-footer-add-volume, text=新建分卷").first
-        await add_btn.wait_for(state="visible", timeout=5000)
-        await add_btn.click()
-        await page.wait_for_timeout(600)
+        if do_rename_default:
+            pen_btn = modal.locator(".chapter-volume-list-item-normal .tomato-edit").first
+            await pen_btn.wait_for(state="visible", timeout=5000)
+            await pen_btn.click()
+            await page.wait_for_timeout(500)
+        else:
+            # 点击「新建分卷」（注意：不能把 CSS 与 text= 混写在同一个逗号选择器里）
+            add_btn = modal.locator(".chapter-volume-footer-add-volume").first
+            await add_btn.wait_for(state="visible", timeout=5000)
+            await add_btn.click()
+            await page.wait_for_timeout(500)
 
-        # 输入卷名（番茄输入框限制 16 字，不含「第X卷：」前缀）
-        inp = modal.locator('input[placeholder*="分卷"], input.byte-input').first
+        # 行内输入框（番茄限制 16 字，不含「第X卷：」前缀）
+        edit_row = modal.locator(".chapter-volume-list-item-edit").first
+        inp = edit_row.locator('input[placeholder*="分卷"], input.byte-input, input').first
         await inp.wait_for(state="visible", timeout=5000)
         await inp.click()
+        await inp.fill("")
         await inp.fill(target)
+        await page.wait_for_timeout(300)
+
+        # 点击行内绿色确认对勾：番茄在点此对勾时即直接调用接口保存新建/改名分卷
+        row_confirm = edit_row.locator(".tomato-confirm").first
+        await row_confirm.wait_for(state="visible", timeout=5000)
+        await row_confirm.click()
+        try:
+            await edit_row.wait_for(state="hidden", timeout=8000)
+        except Exception:
+            await page.wait_for_timeout(1000)
         await page.wait_for_timeout(400)
 
-        # 点击「确定」提交
-        ok_btn = modal.locator(".chapter-volume-footer-buttons button.byte-btn-primary, button:has-text('确定')").first
-        await ok_btn.wait_for(state="visible", timeout=5000)
-        await ok_btn.click()
+        # 关闭弹窗：若底部「确定」可用则点确定，否则点取消/关闭（实测点完对勾后确定常保持禁用）
+        ok_btn = modal.locator(".chapter-volume-footer-buttons button.byte-btn-primary").first
+        if await ok_btn.count() > 0 and await ok_btn.is_visible() and not await ok_btn.is_disabled():
+            await ok_btn.click()
+        else:
+            cancel_btn = modal.locator(".chapter-volume-footer-buttons button:has-text('取消')").first
+            if await cancel_btn.count() > 0 and await cancel_btn.is_visible():
+                await cancel_btn.click()
+            else:
+                close_btn = modal.locator(".byte-modal-close-icon").first
+                if await close_btn.count() > 0 and await close_btn.is_visible():
+                    await close_btn.click()
         try:
-            await modal.wait_for(state="hidden", timeout=8000)
+            await modal.wait_for(state="hidden", timeout=5000)
         except Exception:
-            await page.wait_for_timeout(1500)
+            await page.wait_for_timeout(800)
 
-        # 重新查询分卷列表以拿到新建分卷的 volume_id
+        # 重新查询分卷列表以拿到新建/重命名后的 volume_id
         _, _, updated_vols = await fetch_chapter_items(page, book_id)
         created = _match_volume_in_list(updated_vols, target)
         if created is not None:
-            logger.info(f"  [分卷] ✓ 已新建分卷「{created.get('volume_name') or target}」")
+            verb = "已重命名默认卷为" if do_rename_default else "已新建分卷"
+            logger.info(f"  [分卷] ✓ {verb}「{created.get('volume_name') or target}」")
             return "created", created, updated_vols
-        logger.warning(f"  [分卷] 已提交新建「{target}」，但平台列表暂未查到")
+        logger.warning(f"  [分卷] 已提交「{target}」，但平台列表暂未查到")
         return "failed", None, updated_vols or vols
     except Exception as e:
         logger.error(f"  [分卷] 新建分卷「{target}」失败: {e}")
         try:
-            cancel_btn = page.locator(".serial-modal.chapter-volume button:has-text('取消'), .byte-modal-close-icon").first
-            if await cancel_btn.count() > 0:
+            cancel_btn = modal.locator(".chapter-volume-footer-buttons button:has-text('取消')").first
+            if await cancel_btn.count() > 0 and await cancel_btn.is_visible():
                 await cancel_btn.click()
+            else:
+                close_btn = modal.locator(".byte-modal-close-icon").first
+                if await close_btn.count() > 0 and await close_btn.is_visible():
+                    await close_btn.click()
         except Exception:
             pass
         return "failed", None, vols
 
 
 async def select_volume_on_publish_page(page, target_volume_name: str) -> bool:
-    """在新建章节发布页切换目标分卷。若当前已是目标分卷则直接返回 True。"""
+    """在新建章节发布页切换目标分卷。若当前已是目标分卷则直接返回 True。
+
+    番茄发布页真实交互：
+      1. 点击顶部 `.publish-header-volume-wrap`（含书名、当前卷名与 `.tomato-trangle`）
+      2. 弹出分卷选择弹窗 `.serial-modal.editor-volume`
+      3. 点击匹配的 `.editor-volume-list-item-normal` 行选中目标卷
+      4. 点击弹窗底部「确定」(`.editor-volume-footer-buttons button.byte-btn-primary`) 确认切换
+    """
     target = normalize_volume_name(target_volume_name)[:FANQIE_VOLUME_NAME_MAX_LEN]
     if not target:
         return True
     try:
         cur_el = page.locator(".publish-header-volume-name").first
-        if await cur_el.count() > 0:
-            cur_txt = (await cur_el.inner_text()).strip()
-            if normalize_volume_name(cur_txt) == target or cur_txt == target:
-                return True
-
-        wrap = page.locator(".publish-header-volume-wrap, .publish-maintain-volume").first
-        if await wrap.count() == 0:
+        try:
+            await cur_el.wait_for(state="visible", timeout=6000)
+        except Exception:
+            logger.warning(f"  [分卷] 发布页未找到分卷切换入口，无法切换到「{target}」")
             return False
-        await wrap.click()
-        await page.wait_for_timeout(700)
 
-        # 在弹出的下拉列表 / 浮层里按规范化名称匹配点击
-        clicked = await page.evaluate(
+        cur_txt = (await cur_el.inner_text()).strip()
+        if normalize_volume_name(cur_txt) == target or cur_txt == target:
+            return True
+
+        # 实测：.tomato-trangle 点击无效，必须点 .publish-header-volume-name 或 .publish-header-volume-wrap-info；
+        # 刚进入发布页时偶发 React 事件尚未挂载完，最多重试 3 次打开弹窗。
+        modal = page.locator(".serial-modal.editor-volume").first
+        opened = False
+        click_targets = [
+            page.locator(".publish-header-volume-name").first,
+            page.locator(".publish-header-volume-wrap-info").first,
+            page.locator(".muye-link-text").first,
+        ]
+        for attempt_idx, trig in enumerate(click_targets):
+            if await trig.count() == 0:
+                continue
+            if attempt_idx > 0:
+                await page.wait_for_timeout(800)
+            await trig.click()
+            try:
+                await modal.wait_for(state="visible", timeout=2500)
+                opened = True
+                break
+            except Exception:
+                continue
+        if not opened:
+            logger.warning(f"  [分卷] 发布页未能打开分卷选择弹窗，无法切换到「{target}」")
+            return False
+        await page.wait_for_timeout(300)
+
+        # 在弹窗的分卷列表中找出匹配行的下标，然后用 Playwright 真实鼠标点击选中
+        matched = await page.evaluate(
             """(target) => {
+                const modal = document.querySelector('.serial-modal.editor-volume');
+                if (!modal) return null;
                 const strip = (s) => (s || '').trim()
                     .replace(/^(?:第\\s*[一二两三四五六七八九十百千零〇\\d]+\\s*卷|卷\\s*[一二两三四五六七八九十百千零〇\\d]+|[Vv]ol(?:ume)?\\s*\\d+)[\\s_：:\\-·]*/, '')
                     .trim();
-                const sels = [
-                    '.byte-select-option', '.arco-select-option',
-                    '.publish-volume-item', '.volume-list-item',
-                    '.byte-dropdown-menu-item', '.arco-dropdown-option',
-                    '[role="option"]', '[role="menuitem"]', 'li'
-                ];
-                const seen = new Set();
-                for (const sel of sels) {
-                    for (const el of document.querySelectorAll(sel)) {
-                        if (seen.has(el)) continue;
-                        seen.add(el);
-                        const rect = el.getBoundingClientRect();
-                        if (rect.width <= 0 || rect.height <= 0) continue;
-                        const txt = (el.innerText || '').trim();
-                        if (!txt || txt.length > 40) continue;
-                        if (strip(txt) === target || txt === target || txt.includes(target)) {
-                            el.click();
-                            return txt;
-                        }
+                const rows = [...modal.querySelectorAll('.editor-volume-list-item-normal')];
+                for (let i = 0; i < rows.length; i++) {
+                    const row = rows[i];
+                    const span = row.querySelector('span');
+                    const txt = (span ? span.innerText : row.innerText || '').trim();
+                    if (!txt) continue;
+                    const norm = strip(txt);
+                    if (norm === target || txt === target || norm.includes(target) || target.includes(norm)) {
+                        return { idx: i, txt };
                     }
                 }
                 return null;
             }""",
             target,
         )
-        if clicked:
-            await page.wait_for_timeout(600)
-            logger.info(f"  [分卷] 发布页已切换至「{clicked}」")
-            return True
-        logger.debug(f"  [分卷] 发布页未找到分卷下拉项「{target}」（将使用平台默认/当前分卷）")
+
+        if not matched:
+            logger.warning(f"  [分卷] 发布页分卷弹窗中未找到「{target}」，将使用当前默认分卷")
+            cancel_btn = modal.locator(".editor-volume-footer-buttons button:has-text('取消')").first
+            if await cancel_btn.count() > 0:
+                await cancel_btn.click()
+            return False
+
+        matched_txt = matched["txt"]
+        target_row = modal.locator(".editor-volume-list-item-normal").nth(matched["idx"])
+        await target_row.click()
+        await page.wait_for_timeout(350)
+        ok_btn = modal.locator(".editor-volume-footer-buttons button.byte-btn-primary").first
+        await ok_btn.wait_for(state="visible", timeout=5000)
+        await ok_btn.click()
+        try:
+            await modal.wait_for(state="hidden", timeout=5000)
+        except Exception:
+            await page.wait_for_timeout(800)
+
+        # 轮询核对发布页顶部卷名是否已真正切换（最多等 2.5 秒）
+        after_txt = ""
+        for _ in range(10):
+            if await cur_el.count() > 0:
+                after_txt = (await cur_el.inner_text()).strip()
+                after_norm = normalize_volume_name(after_txt)
+                if after_norm == target or after_txt == target or target in after_norm or after_norm in target:
+                    logger.info(f"  [分卷] ✓ 发布页已切换至「{after_txt}」")
+                    return True
+            await page.wait_for_timeout(250)
+        logger.warning(f"  [分卷] 点击确定后顶部仍显示「{after_txt}」，未切到「{target}」")
         return False
     except Exception as e:
-        logger.debug(f"  [分卷] 发布页切换分卷异常: {e}")
+        logger.warning(f"  [分卷] 发布页切换分卷「{target}」异常: {e}")
+        try:
+            modal = page.locator(".serial-modal.editor-volume").first
+            if await modal.count() > 0 and await modal.is_visible():
+                cancel_btn = modal.locator(".editor-volume-footer-buttons button:has-text('取消')").first
+                if await cancel_btn.count() > 0:
+                    await cancel_btn.click()
+        except Exception:
+            pass
         return False
 
 
@@ -3697,6 +3801,9 @@ async def fetch_chapter_items(page, book_id):
                 logger.debug(f"取分卷列表失败，按单卷处理: {e}")
 
         # 逐卷抓；偏移量按卷序累加，得到跨卷连续的全书位置
+        # 注意：番茄的 volume.index（1 起）在删除过分卷后不会复用，可能跳号
+        # （例如删掉卷2/卷3后再建新卷，新卷 index=4，其章节 index 为 30001 起，即 (v["index"]-1)*10000+pos）。
+        # 因此每卷期望的桶号必须取 (v["index"] - 1)（缺失时退回 ordinal），不能写死等于 enumerate 序号。
         items, acc = [], 0
         targets = vols or [None]
         for ordinal, v in enumerate(targets):
@@ -3707,11 +3814,17 @@ async def fetch_chapter_items(page, book_id):
             if res.get("error"):
                 raise RuntimeError(f"抓取章节列表失败: {res['error']}")
             got = res.get("items") or []
+            vol_idx_raw = v.get("index") if v is not None else None
+            expected_bucket = (
+                vol_idx_raw - 1
+                if (isinstance(vol_idx_raw, int) and vol_idx_raw >= 1)
+                else ordinal
+            )
             bad = [it["index"] for it in got
-                   if it["index"] // VOLUME_INDEX_STRIDE != ordinal]
+                   if it["index"] // VOLUME_INDEX_STRIDE != expected_bucket]
             if bad:
                 raise RuntimeError(
-                    f"卷{ordinal + 1} 抓回的 index 不符（如 {bad[:3]}），"
+                    f"卷{ordinal + 1}（期望桶号 {expected_bucket}）抓回的 index 不符（如 {bad[:3]}），"
                     f"疑似 volume_id 替换未生效或平台编号规则已变——中止以防错位")
             if v is not None and got and len(got) != (v.get("item_count") or len(got)):
                 logger.warning(f"  卷「{v.get('volume_name')}」抓到 {len(got)} 章，"
@@ -3719,7 +3832,7 @@ async def fetch_chapter_items(page, book_id):
             for it in got:
                 # 走 global_position 而不是内联公式: demo 里的多卷断言测的就是它，
                 # 内联一份等于断言盖不住生产路径（卷偏移算错=全书错位，代价极大）
-                it["pos"] = global_position(it["index"], {ordinal: acc})
+                it["pos"] = global_position(it["index"], {expected_bucket: acc})
                 if v is not None:
                     it["volume_id"] = v.get("volume_id")
                     it["volume_name"] = v.get("volume_name")
@@ -5060,7 +5173,8 @@ async def run_creation_batch(page, parsed, new_chapter_url, *, book_id,
                              cancel_check=None, progress_cb=None,
                              err_tag_fn=None,
                              skip_published=False, auto_volumes=False,
-                             volume_names=None, report_out=None):
+                             volume_names=None, volume_nums=None,
+                             report_out=None):
     """新建类批次（定时发布 / 立即发布 / 存草稿）的完整执行循环。
 
     这段循环就是当初 748 章漏 151 章的那条路径。它曾在 CLI 和 GUI 各写一份
@@ -5184,9 +5298,15 @@ async def run_creation_batch(page, parsed, new_chapter_url, *, book_id,
         # 2) 自动分卷：同名跳过创建，不存在则自动新建并输入卷名
         if auto_volumes and vol_name:
             norm_v = normalize_volume_name(vol_name)[:FANQIE_VOLUME_NAME_MAX_LEN]
+            vol_num = (
+                volume_nums[i]
+                if (volume_nums and i < len(volume_nums))
+                else None
+            )
             if norm_v and norm_v not in ensured_vols:
                 v_status, v_obj, _vols = await ensure_volume_on_platform(
-                    page, book_id, norm_v, known_vols=_vols)
+                    page, book_id, norm_v, known_vols=_vols,
+                    rename_default=(vol_num == 1))
                 ensured_vols[norm_v] = (v_status, v_obj)
                 if v_status in ("created", "failed"):
                     on_editor = False
@@ -5935,7 +6055,9 @@ async def publish_one_chapter(page, new_chapter_url, chapter_num, title, content
                 await page.goto(new_chapter_url)
                 await wait_for_editor_ready(page)
             if target_volume:
-                await select_volume_on_publish_page(page, target_volume)
+                switched = await select_volume_on_publish_page(page, target_volume)
+                if not switched:
+                    raise RuntimeError(f"发布页未能切换到目标分卷「{target_volume}」")
             await fill_chapter(page, chapter_num, title, content)
             if schedule:
                 date_str, time_str = schedule
@@ -5974,14 +6096,18 @@ async def draft_one_chapter(page, new_chapter_url, chapter_num, title, content,
                 await page.goto(new_chapter_url)
                 await wait_for_editor_ready(page)
             if target_volume:
-                await select_volume_on_publish_page(page, target_volume)
+                switched = await select_volume_on_publish_page(page, target_volume)
+                if not switched:
+                    raise RuntimeError(f"发布页未能切换到目标分卷「{target_volume}」")
             await fill_chapter(page, chapter_num, title, content)
             await save_draft(page)
             # 第二次: 占满本章自己的槽（见上）
             await page.goto(new_chapter_url)
             await wait_for_editor_ready(page)
             if target_volume:
-                await select_volume_on_publish_page(page, target_volume)
+                switched = await select_volume_on_publish_page(page, target_volume)
+                if not switched:
+                    raise RuntimeError(f"发布页未能切换到目标分卷「{target_volume}」")
             await fill_chapter(page, chapter_num, title, content)
             await save_draft(page)
             draft_id = _extract_draft_id(page.url)
