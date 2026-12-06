@@ -1782,11 +1782,11 @@ async def dismiss_overlays(page, draft_action="放弃"):
 
     # 1. 草稿恢复弹窗: "有刚刚更新的草稿/章节，是否继续编辑？"
     try:
-        draft_hint = page.locator("text=是否继续编辑")
-        if await draft_hint.count() > 0:
-            action_btn = page.locator("button", has_text=draft_action)
-            if await action_btn.count() > 0:
-                await action_btn.first.click()
+        draft_hint = page.locator("text=是否继续编辑").first
+        if await draft_hint.count() > 0 and await draft_hint.is_visible():
+            action_btn = page.locator("button", has_text=draft_action).first
+            if await action_btn.count() > 0 and await action_btn.is_visible():
+                await action_btn.click(timeout=5000)
                 await page.wait_for_timeout(800)
     except Exception:
         pass
@@ -4791,12 +4791,25 @@ async def _navigate_to_publish_settings(page, *, use_ai: bool = False, draft_act
         await _check_editor_validation(page)
 
         # 2) 草稿恢复弹窗"是否继续编辑" -> 按 draft_action 关闭
-        if await page.locator("text=是否继续编辑").count() > 0:
-            draft_btn = page.locator("button", has_text=draft_action)
-            if await draft_btn.count() > 0:
-                await draft_btn.first.click()
-                await page.wait_for_timeout(500)
-                continue
+        #    注意：按钮常带 byte-btn-loading 动画或自动关闭脱离 DOM，必须检查 is_visible()
+        #    并加短超时 + 容错，避免 Playwright 为已脱离 DOM 的按钮死等 30 秒导致整批中止。
+        try:
+            draft_hint = page.locator("text=是否继续编辑").first
+            if await draft_hint.count() > 0 and await draft_hint.is_visible():
+                draft_btn = page.locator("button", has_text=draft_action).first
+                if await draft_btn.count() > 0 and await draft_btn.is_visible():
+                    # 若按钮正处于 loading 态，先短暂等待其完成或弹窗自行消失
+                    cls = await draft_btn.get_attribute("class") or ""
+                    if "loading" in cls:
+                        await page.wait_for_timeout(600)
+                        if not (await draft_btn.count() > 0 and await draft_btn.is_visible()):
+                            continue
+                    await draft_btn.click(timeout=5000)
+                    await page.wait_for_timeout(500)
+                    continue
+        except Exception:
+            await page.wait_for_timeout(500)
+            continue
 
         # 2.5) 信息提示弹窗（如"请在发布时间前30分钟提交修改内容，否则无法完成修改"）
         #      -> 点"我知道了"关闭。此类弹窗可能晚于编辑器就绪才出现，入口处的

@@ -960,6 +960,7 @@ class FanqieGUI:
 
         # 表格行标签配色
         if hasattr(self, "tree_preview"):
+            self.tree_preview.tag_configure("vol", background=t["TREE_VOL_BG"], foreground=t["TREE_VOL_FG"])
             self.tree_preview.tag_configure("odd", background=t["TREE_ODD"], foreground=CLR_INK)
             self.tree_preview.tag_configure("even", background=t["TREE_EVEN"], foreground=CLR_INK)
             self.tree_preview.tag_configure("published", background=t["TREE_PUB_BG"], foreground=t["TREE_PUB_FG"])
@@ -1576,35 +1577,41 @@ class FanqieGUI:
         self.btn_query_pub = ttk.Button(
             prev_bar, text="查询已发章节", style="Tool.TButton",
             command=self._on_query_published)
-        self.btn_query_pub.pack(side="right", padx=(8, 0))
+        self.btn_query_pub.pack(side="right", padx=(6, 0))
         self._attach_tooltip(
             self.btn_query_pub,
             "查询当前作品在平台上已发布的章节与分卷，并在下方表格标注哪些章将被跳过")
+        self._preview_expanded = False
+        self.btn_toggle_vols = ttk.Button(
+            prev_bar, text="展开全部", style="Tool.TButton",
+            command=self._toggle_preview_volumes)
+        self.btn_toggle_vols.pack(side="right", padx=(8, 0))
+        self._attach_tooltip(self.btn_toggle_vols, "一键展开或折叠所有分卷节点")
         self.lbl_preview_summary = ttk.Label(
             prev_bar, text="请选择章节文件夹", foreground=CLR_INK_SOFT)
         self.lbl_preview_summary.pack(side="left", fill="x", expand=True)
 
-        # 表格预览容器
+        # 树形预览容器（按卷名分组树状展示，默认折叠并显示每卷章节数）
         self._tree_frame = ttk.Frame(tab_prev)
         cols_cfg = [
-            ("idx", "#", 40, "center", False),
-            ("vol", "所属分卷", 120, "w", False),
-            ("chap", "章号", 66, "center", False),
-            ("title", "章节标题", 180, "w", True),
-            ("words", "字数", 60, "e", False),
-            ("status", "平台状态", 96, "center", False),
-            ("sched", "排期 / 说明", 140, "w", False),
+            ("idx", "#", 44, "center", False),
+            ("words", "字数", 70, "e", False),
+            ("status", "平台状态", 106, "center", False),
+            ("sched", "排期 / 说明", 145, "w", False),
         ]
         self.tree_preview = ttk.Treeview(
             self._tree_frame,
             columns=[c[0] for c in cols_cfg],
-            show="headings",
+            show="tree headings",
             selectmode="browse",
         )
+        self.tree_preview.heading("#0", text="分卷 / 章节标题", anchor="w")
+        self.tree_preview.column("#0", width=290, minwidth=170, anchor="w", stretch=True)
         for cid, heading, w, anchor, stretch in cols_cfg:
             self.tree_preview.heading(cid, text=heading)
             self.tree_preview.column(cid, width=w, minwidth=40, anchor=anchor, stretch=stretch)
         t = _ACTIVE_THEME
+        self.tree_preview.tag_configure("vol", background=t["TREE_VOL_BG"], foreground=t["TREE_VOL_FG"])
         self.tree_preview.tag_configure("odd", background=t["TREE_ODD"], foreground=CLR_INK)
         self.tree_preview.tag_configure("even", background=t["TREE_EVEN"], foreground=CLR_INK)
         self.tree_preview.tag_configure("published", background=t["TREE_PUB_BG"], foreground=t["TREE_PUB_FG"])
@@ -4106,8 +4113,13 @@ class FanqieGUI:
                         row_tag = "warn" if num is None else ("odd" if sched_idx % 2 else "even")
 
                 table_rows.append((
-                    (str(sched_idx), vol_disp, num_str, title, f"{wc:,}", status_str, sched_str or MODE_LABELS[mode]),
+                    vol_disp,
+                    f"{num_str} {title}".strip(),
+                    (str(sched_idx), f"{wc:,}", status_str, sched_str or MODE_LABELS[mode]),
                     row_tag,
+                    wc,
+                    row_tag == "published",
+                    sched_str,
                 ))
                 lines.append(
                     f"  {sched_idx:3d}. [{vol_disp}] {num_str} {title}  ({wc}字)"
@@ -4143,17 +4155,69 @@ class FanqieGUI:
         if hasattr(self, "lbl_preview_summary"):
             self.lbl_preview_summary.configure(text=bar_text, foreground=CLR_INK)
 
-        # 填充表格视图（发布/定时/草稿模式用清晰的 Treeview 展示）
+        # 填充树状表格视图（按卷名分组，默认折叠并显示每卷章节数）
         if hasattr(self, "tree_preview") and not self._tool_streaming:
             self.tree_preview.delete(*self.tree_preview.get_children())
-            for vals, tag in table_rows:
-                self.tree_preview.insert("", tk.END, values=vals, tags=(tag,))
+            vol_groups: list[tuple[str, list]] = []
+            vol_map: dict[str, list] = {}
+            for row in table_rows:
+                vkey = row[0]
+                if vkey not in vol_map:
+                    vol_map[vkey] = []
+                    vol_groups.append((vkey, vol_map[vkey]))
+                vol_map[vkey].append(row)
+
+            self._preview_expanded = False
+            if hasattr(self, "btn_toggle_vols"):
+                self.btn_toggle_vols.configure(text="展开全部")
+
+            for v_idx, (vname_disp, vrows) in enumerate(vol_groups, start=1):
+                v_cnt = len(vrows)
+                v_words = sum(r[4] for r in vrows)
+                v_pub = sum(1 for r in vrows if r[5])
+                v_status = (
+                    f"已发 {v_pub}/{v_cnt}" if _pub_items is not None else f"{v_cnt} 章"
+                )
+                v_scheds = [r[6] for r in vrows if r[6]]
+                if v_scheds:
+                    first_d = v_scheds[0].split()[0]
+                    last_d = v_scheds[-1].split()[0]
+                    v_sched = first_d if first_d == last_d else f"{first_d} ~ {last_d}"
+                else:
+                    v_sched = MODE_LABELS[mode]
+
+                parent_id = self.tree_preview.insert(
+                    "", tk.END,
+                    text=f"📁 {vname_disp}（{v_cnt} 章）",
+                    values=("", f"{v_words:,}", v_status, v_sched),
+                    tags=("vol",),
+                    open=False,
+                )
+                for _, ch_label, vals, tag, _, _, _ in vrows:
+                    self.tree_preview.insert(
+                        parent_id, tk.END,
+                        text=ch_label,
+                        values=vals,
+                        tags=(tag,),
+                    )
             self._show_preview_view("table")
             self._update_guidance()
         else:
             summary = f"总计: {count_str} 章, {display_words} 字 | 模式: {MODE_LABELS[mode]}"
             self._set_preview(summary + "\n" + "-" * 60 + "\n" + "\n".join(lines))
         self._show_progress_total(kept_count)
+
+    def _toggle_preview_volumes(self):
+        """一键展开或折叠本地章节预览中的所有分卷节点。"""
+        if not hasattr(self, "tree_preview"):
+            return
+        self._preview_expanded = not getattr(self, "_preview_expanded", False)
+        for item_id in self.tree_preview.get_children(""):
+            self.tree_preview.item(item_id, open=self._preview_expanded)
+        if hasattr(self, "btn_toggle_vols"):
+            self.btn_toggle_vols.configure(
+                text="折叠全部" if self._preview_expanded else "展开全部"
+            )
 
     @staticmethod
     def _preview_notes(items: list[tuple], mode: str = "schedule") -> list[str]:
