@@ -1585,8 +1585,15 @@ class FanqieGUI:
         self.btn_toggle_vols = ttk.Button(
             prev_bar, text="展开全部", style="Tool.TButton",
             command=self._toggle_preview_volumes)
-        self.btn_toggle_vols.pack(side="right", padx=(8, 0))
+        self.btn_toggle_vols.pack(side="right", padx=(6, 0))
         self._attach_tooltip(self.btn_toggle_vols, "一键展开或折叠所有分卷节点")
+        self.btn_refresh_local = ttk.Button(
+            prev_bar, text="刷新本地", style="Tool.TButton",
+            command=self._reload_chapters)
+        self.btn_refresh_local.pack(side="right", padx=(8, 0))
+        self._attach_tooltip(
+            self.btn_refresh_local,
+            "重新扫描本地章节文件夹（改名/增删/编辑文件后点此刷新）")
         self.lbl_preview_summary = ttk.Label(
             prev_bar, text="请选择章节文件夹", foreground=CLR_INK_SOFT)
         self.lbl_preview_summary.pack(side="left", fill="x", expand=True)
