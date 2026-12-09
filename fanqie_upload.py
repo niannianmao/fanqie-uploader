@@ -1250,13 +1250,13 @@ def parse_md_file(fp: Path) -> tuple:
     heading = None      # 原始 # 标题
     content_start = 0
 
-    # 标题只认首行的 "# "（text 读入时已 strip，首行即首个非空行）。
-    # 不能扫全文找第一个 "# "：正文中部的 "# 场景X" 会被当成标题，
-    # 且它之前的全部正文被静默丢弃——发布出去的章节缺前半截。
+    # 标题识别首行的 Markdown 标题（# ~ ######，兼容无空格的 #第1章）
+    # 不能扫全文找标题：正文中部的 "# 场景X" 会被误当成标题并截断前半截正文。
     if lines:
         first = lines[0].strip()
-        if first.startswith("# "):
-            heading = first[2:].strip()
+        m_hd = re.match(r"^#{1,6}\s*(.+?)\s*#*$", first)
+        if m_hd and m_hd.group(1).strip():
+            heading = m_hd.group(1).strip()
             content_start = 1
 
     content = "\n".join(lines[content_start:]).strip()
@@ -1278,7 +1278,64 @@ def parse_md_file(fp: Path) -> tuple:
     if not title:
         title = fp.stem
 
+    # 若正文首行（非 # 开头，如纯文本 .txt 的「第1章 标题」或紧跟在 # 后的重复标题行）
+    # 与当前章节名重复，一并剔除，避免预览字数虚高与粘贴正文时标题重复。
+    content = _strip_leading_title_lines(content, chapter_num, title)
+
     return chapter_num, title, content
+
+
+def _normalize_title_cmp(s: str) -> str:
+    """规范化标题用于去重比对：去掉空白与常见中英文标点。"""
+    s = (s or "").strip()
+    return re.sub(r"[\s:：_\-—·、。，,!！?？《》「」『』【】()（）]+", "", s)
+
+
+def _strip_leading_title_lines(
+    content: str, chapter_num: str | None = None, title: str = ""
+) -> str:
+    """剔除正文开头与章节名重复的标题行（如「第1章 标题」「## 第1章 标题」或裸标题行）。"""
+    if not content:
+        return content
+    norm_title = _normalize_title_cmp(title)
+    norm_stripped_title = _normalize_title_cmp(_strip_chapter_prefix(title))
+    lines = content.splitlines()
+    idx = 0
+    # 最多剥离开头连续 2 行重复标题，避免误伤正文
+    stripped_cnt = 0
+    while idx < len(lines) and stripped_cnt < 2:
+        raw = lines[idx].strip()
+        if not raw:
+            idx += 1
+            continue
+        # 去掉行首可能残留的 Markdown 标题/加粗符号
+        cand = re.sub(r"^#{1,6}\s*", "", raw).strip()
+        cand = re.sub(r"^\*{1,3}(.+?)\*{1,3}$", r"\1", cand).strip()
+        cand_no_prefix = _strip_chapter_prefix(cand)
+        norm_cand = _normalize_title_cmp(cand)
+        norm_cand_no_prefix = _normalize_title_cmp(cand_no_prefix)
+
+        is_dup = False
+        if norm_title and (
+            norm_cand == norm_title
+            or norm_cand_no_prefix == norm_title
+            or (norm_stripped_title and norm_cand_no_prefix == norm_stripped_title)
+        ):
+            is_dup = True
+        elif chapter_num is not None:
+            # 纯「第X章」/「第X回」行（无副标题）
+            if re.match(
+                rf"^第\s*{re.escape(str(chapter_num))}\s*[章回节话]\s*[:：\-—]*$",
+                cand,
+            ):
+                is_dup = True
+
+        if is_dup:
+            idx += 1
+            stripped_cnt += 1
+        else:
+            break
+    return "\n".join(lines[idx:]).strip()
 
 
 def parse_md_files(files: list) -> tuple:
@@ -1857,12 +1914,18 @@ async def _get_word_count(page) -> int:
     return 0
 
 
-def _prepare_body(content: str) -> str:
-    """正文入框前的预处理: 去 Markdown 标记 + 去空行(空段落)。
+def _prepare_body(
+    content: str, chapter_num: str | None = None, title: str = ""
+) -> str:
+    """正文入框前的预处理: 去开头重复章节名 + 去 Markdown 标记 + 去空行(空段落)。
 
     番茄编辑器粘贴纯文本时, 空行会生成多余空段落, 故逐行剔除纯空白行,
     段落之间用单个换行衔接。"""
+    if title or chapter_num is not None:
+        content = _strip_leading_title_lines(content, chapter_num, title)
     text = strip_md_formatting(content)
+    if title or chapter_num is not None:
+        text = _strip_leading_title_lines(text, chapter_num, title)
     return "\n".join(ln for ln in text.splitlines() if ln.strip())
 
 
@@ -1873,7 +1936,7 @@ async def fill_chapter(page, chapter_num: str | None, title: str, content: str):
     全部通过 page.evaluate 直接操作 DOM，不使用 Playwright 的
     locator.click()/fill()，这样即使有弹窗/引导层遮挡也不会失败。
     """
-    plain_content = _prepare_body(content)
+    plain_content = _prepare_body(content, chapter_num=chapter_num, title=title)
 
     await page.evaluate(
         """([chapterNum, title, content]) => {
