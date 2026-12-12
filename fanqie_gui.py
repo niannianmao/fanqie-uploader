@@ -26,7 +26,7 @@ from pathlib import Path
 try:
     from fanqie_upload import (
         load_config,
-        parse_md_files, get_md_files, strip_md_formatting,
+        parse_md_files, get_md_files, parse_exclude_patterns, strip_md_formatting,
         deduplicate_titles, compute_schedule, validate_times,
         parse_chapter_spec, filter_by_chapter_spec, parse_time_spec,
         parse_datetime, TIMER_INPUT_FORMATS,
@@ -191,7 +191,8 @@ SECTION_HELP = {
                   "下面选章节：指定存放章节的文件夹（含子文件夹），每个 .md 或 .txt（纯文本）"
                   "文件就是一章，按文件名顺序排列（chapter-1 在 chapter-10 之前）。"
                   "「自动处理重名」给本地重名的标题追加章号后缀（番茄不允许同名章节）；"
-                  "「按修改日期筛选」只挑近期改过的章节。",
+                  "「按修改日期筛选」只挑近期改过的章节；"
+                  "「排除文件夹/文件」可跳过不需要扫描的子目录或文件（支持名称、相对路径与 * 通配符）。",
     "操作模式": "五种操作，按需选一：\n"
                 "· 定时发布：排好日期时间，到点自动发布\n"
                 "· 立即发布：上传后马上发布\n"
@@ -1295,6 +1296,64 @@ class FanqieGUI:
             "自动识别子文件夹对应的分卷（如「第一卷_xxx」）：\n"
             "平台已有同名卷则跳过创建，没有则自动新建并输入卷名。")
         self.auto_volumes_var.trace_add("write", lambda *_: self._schedule_config_save())
+
+        # 排除文件夹/文件开关及展开区
+        row_opt3 = ttk.Frame(frm_dir)
+        row_opt3.pack(fill="x", pady=(4, 0))
+        self._row_opt3 = row_opt3
+        self.exclude_var = tk.BooleanVar(
+            value=bool(self._cfg.get("exclude_enabled", False)))
+        chk_exclude = ttk.Checkbutton(
+            row_opt3, text="排除文件夹/文件",
+            variable=self.exclude_var,
+            command=self._on_exclude_toggle)
+        chk_exclude.pack(side="left")
+        self._attach_tooltip(
+            chk_exclude,
+            "扫描章节目录时跳过指定的文件夹或文件。\n"
+            "支持直接输入名称、相对路径或通配符（如：正文-AI修复版, AGENTS.md, 第一卷*），\n"
+            "也可点击按钮直接选择文件夹或文件。")
+        self.lbl_exclude_count = ttk.Label(
+            row_opt3, text="", foreground=CLR_INK_SOFT)
+        self.lbl_exclude_count.pack(side="left", padx=(6, 0))
+
+        row_exclude = ttk.Frame(frm_dir)
+        row_exclude_in = ttk.Frame(row_exclude)
+        row_exclude_in.pack(fill="x")
+        self.exclude_text_var = tk.StringVar(
+            value=str(self._cfg.get("exclude_patterns", "") or ""))
+        self._last_applied_exclude = self.exclude_text_var.get().strip()
+        self.ent_exclude = ttk.Entry(
+            row_exclude_in, textvariable=self.exclude_text_var)
+        self.ent_exclude.pack(side="left", fill="x", expand=True)
+        self.ent_exclude.bind("<Return>", lambda _: self._on_exclude_changed())
+        self.ent_exclude.bind("<FocusOut>", lambda _: self._on_exclude_changed())
+        self._attach_tooltip(
+            self.ent_exclude,
+            "多个规则用英文逗号(,)或分号(;)分隔，按回车生效（目录名中的中文逗号可直接保留）。\n"
+            "示例: 正文-AI修复版, 追踪, AGENTS.md, *.bak.md, 正文/第一卷*")
+
+        row_exclude_btns = ttk.Frame(row_exclude)
+        row_exclude_btns.pack(fill="x", pady=(3, 0))
+        self.btn_add_exclude_dir = ttk.Button(
+            row_exclude_btns, text="+文件夹", style="Tool.TButton",
+            command=self._on_add_exclude_dir)
+        self.btn_add_exclude_dir.pack(side="left", padx=(0, 4))
+        self.btn_add_exclude_file = ttk.Button(
+            row_exclude_btns, text="+文件", style="Tool.TButton",
+            command=self._on_add_exclude_file)
+        self.btn_add_exclude_file.pack(side="left", padx=(0, 4))
+        self.btn_clear_exclude = ttk.Button(
+            row_exclude_btns, text="清空", style="Tool.TButton",
+            command=self._on_clear_exclude)
+        self.btn_clear_exclude.pack(side="left")
+        ttk.Label(
+            row_exclude_btns, text="英文逗号/分号分隔，回车生效",
+            foreground=CLR_INK_SOFT).pack(side="right")
+        self._exclude_row = row_exclude
+        if self.exclude_var.get():
+            self._exclude_row.pack(fill="x", padx=6, pady=(2, 4), after=self._row_opt3)
+        self._update_exclude_badge()
 
         # 日期筛选选项行（勾选后展开）
         row_filter = ttk.Frame(frm_dir)
@@ -2555,6 +2614,10 @@ class FanqieGUI:
             self._cfg["skip_published"] = self.skip_published_var.get()
         if hasattr(self, "auto_volumes_var"):
             self._cfg["auto_volumes"] = self.auto_volumes_var.get()
+        if hasattr(self, "exclude_var"):
+            self._cfg["exclude_enabled"] = self.exclude_var.get()
+        if hasattr(self, "exclude_text_var"):
+            self._cfg["exclude_patterns"] = self.exclude_text_var.get().strip()
         if hasattr(self, "headless_var"):
             self._cfg["headless"] = self.headless_var.get()
         if hasattr(self, "autocont_var"):
@@ -2657,7 +2720,8 @@ class FanqieGUI:
         # 正在发的那一批和下一批的来源就不一致了（而且引导栏第 ③ 步的
         # 「下一步」按钮正指向「选择文件夹」，不锁它就会出现
         # 「引导栏说能点、点了就把目录换了」）。
-        for _b in ("btn_browse_dir", "btn_reload_chapters"):
+        for _b in ("btn_browse_dir", "btn_reload_chapters",
+                   "btn_add_exclude_dir", "btn_add_exclude_file", "btn_clear_exclude"):
             if hasattr(self, _b):
                 getattr(self, _b).configure(state=ctrl_state)
         # 检查缺口按钮：任务进行中禁用（避免同开第二个浏览器、并发写 AUTH_FILE）
@@ -3792,6 +3856,95 @@ class FanqieGUI:
             self.lbl_filter_info.configure(text="")
         self._apply_date_filter()
 
+    def _current_exclude_patterns(self) -> list[str]:
+        """返回当前生效的排除规则列表。"""
+        if not hasattr(self, "exclude_var") or not self.exclude_var.get():
+            return []
+        return parse_exclude_patterns(self.exclude_text_var.get())
+
+    def _update_exclude_badge(self):
+        if not hasattr(self, "lbl_exclude_count"):
+            return
+        rules = self._current_exclude_patterns()
+        self.lbl_exclude_count.configure(
+            text=f"（{len(rules)} 条规则）" if rules else "")
+
+    def _on_exclude_toggle(self):
+        if self.exclude_var.get():
+            self._exclude_row.pack(fill="x", padx=6, pady=(2, 4), after=self._row_opt3)
+        else:
+            self._exclude_row.pack_forget()
+        self._update_exclude_badge()
+        self._schedule_config_save()
+        self._reload_chapters()
+
+    def _on_exclude_changed(self):
+        cur = self.exclude_text_var.get().strip()
+        if cur == getattr(self, "_last_applied_exclude", None):
+            return
+        self._last_applied_exclude = cur
+        self._update_exclude_badge()
+        self._schedule_config_save()
+        if self.exclude_var.get():
+            self._reload_chapters()
+
+    def _append_exclude_items(self, paths: list[str]):
+        if not paths:
+            return
+        base_str = self.dir_var.get().strip()
+        base = Path(base_str).resolve() if base_str else None
+        rules = parse_exclude_patterns(self.exclude_text_var.get())
+        existing_lower = {r.lower() for r in rules}
+        added = False
+        for raw_p in paths:
+            if not raw_p:
+                continue
+            p = Path(raw_p).resolve()
+            entry = p.name
+            if base is not None:
+                try:
+                    rel = p.relative_to(base).as_posix()
+                    if rel and rel != ".":
+                        entry = rel
+                except ValueError:
+                    entry = p.name
+            if entry and entry.lower() not in existing_lower:
+                rules.append(entry)
+                existing_lower.add(entry.lower())
+                added = True
+        if added:
+            text = ", ".join(rules)
+            self.exclude_text_var.set(text)
+            self._last_applied_exclude = text
+        if not self.exclude_var.get():
+            self.exclude_var.set(True)
+            self._exclude_row.pack(fill="x", padx=6, pady=(2, 4), after=self._row_opt3)
+        self._update_exclude_badge()
+        self._schedule_config_save()
+        self._reload_chapters()
+
+    def _on_add_exclude_dir(self):
+        d = filedialog.askdirectory(
+            title="选择要排除的文件夹",
+            initialdir=self.dir_var.get() or None)
+        if d:
+            self._append_exclude_items([d])
+
+    def _on_add_exclude_file(self):
+        paths = filedialog.askopenfilenames(
+            title="选择要排除的文件",
+            initialdir=self.dir_var.get() or None,
+            filetypes=[("章节文件", "*.md *.txt"), ("所有文件", "*.*")])
+        if paths:
+            self._append_exclude_items(list(paths))
+
+    def _on_clear_exclude(self):
+        self.exclude_text_var.set("")
+        self._last_applied_exclude = ""
+        self._update_exclude_badge()
+        self._schedule_config_save()
+        self._reload_chapters()
+
     def _show_progress_total(self, total: int):
         """把右下角的「已完成/总数」重置成 0/total。
 
@@ -3826,15 +3979,18 @@ class FanqieGUI:
             self._set_preview("这个文件夹不在了。点「选择文件夹」重新指定。")
             return
 
+        excludes = self._current_exclude_patterns()
         try:
-            self._all_files = get_md_files(p)
+            self._all_files = get_md_files(p, exclude=excludes)
         except OSError as e:
             self._clear_scan_result()
             self._set_preview(f"无法读取目录: {e}")
             return
         if not self._all_files:
             self._clear_scan_result()
-            self._set_preview("目录及子文件夹里没有 .md / .txt 文件。\n"
+            hint = ("（当前已开启「排除文件夹/文件」，请检查是否排除了全部内容）\n"
+                    if excludes else "")
+            self._set_preview(f"目录及子文件夹里没有 .md / .txt 文件。\n{hint}"
                               "把章节文件放进来后点 ↻ 重新扫描，或换一个文件夹。")
             return
 

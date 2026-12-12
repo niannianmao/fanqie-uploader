@@ -27,6 +27,7 @@ MD 文件格式:
 
 import argparse
 import asyncio
+import fnmatch
 import json
 import os
 import re
@@ -91,6 +92,8 @@ DEFAULT_CONFIG = {
     "resched_filter_on": False,    # GUI 按章节号筛选 开关
     "resched_filter_op": "≥",      # GUI 章节号筛选运算符 (≤/≥)
     "resched_filter_num": "1",     # GUI 章节号筛选阈值/区间表达式
+    "exclude_enabled": False,      # GUI 排除文件夹/文件 开关
+    "exclude_patterns": "",        # GUI 排除规则（逗号/分号分隔的名称、相对路径或通配符）
 }
 
 # 平台修饰键 (macOS = Meta/Cmd, 其他 = Control)
@@ -1369,7 +1372,7 @@ _VOL_FOLDER_RE = re.compile(
 _VOL_NAME_PREFIX_RE = re.compile(
     r"^(?:第\s*[一二两三四五六七八九十百千零〇\d]+\s*卷|卷\s*[一二两三四五六七八九十百千零〇\d]+|[Vv]ol(?:ume)?\s*\d+)[\s_：:\-·]*"
 )
-_SKIP_SCAN_DIRS = {"大纲", "设定", "设定集", "人物设定", "世界观", "dist", "fonts", "generated-images", "__pycache__"}
+_SKIP_SCAN_DIRS = {"大纲", "设定", "设定集", "人物设定", "世界观", "追踪", "dist", "fonts", "generated-images", "__pycache__"}
 FANQIE_VOLUME_NAME_MAX_LEN = 16
 
 
@@ -1454,41 +1457,115 @@ def _dir_sort_key(path: Path):
     return (1, 0, natural_sort_key(path))
 
 
-def get_md_files(directory: Path) -> list:
-    exts = (".md", ".txt")
-    directory = Path(directory)
-    # 若用户选了整本书根目录（下含「正文」子目录且根目录无直接正文），自动切入「正文」扫描，
-    # 避免把「大纲」「设定集」「.workbuddy」等非正文文件混进来。
-    direct_files = [
-        item for item in directory.iterdir()
-        if item.is_file() and item.suffix.lower() in exts
-    ]
-    body_dir = directory / "正文"
-    if not direct_files and body_dir.is_dir():
-        directory = body_dir
+def parse_exclude_patterns(raw) -> list[str]:
+    """解析排除规则（支持字符串或列表，英文逗号/分号/换行分隔；保留中文逗号以兼容中文目录名）。
 
-    files: list[Path] = []
-    subdirs: list[Path] = []
-    for item in directory.iterdir():
-        if item.is_dir():
-            if item.name.startswith(".") or item.name in _SKIP_SCAN_DIRS:
-                continue
-            subdirs.append(item)
-        elif item.is_file() and item.suffix.lower() in exts:
-            files.append(item)
-    files.sort(key=natural_sort_key)
-    # 子文件夹按卷号自然排序（支持第一卷/第二卷/.../第十卷）
-    subdirs.sort(key=_dir_sort_key)
-    for sub in subdirs:
+    规则格式示例:
+      - 文件夹或文件名: ``正文-AI修复版``、``AGENTS.md``
+      - 相对路径: ``正文/第一卷_拒绝组队，全宗拜我无名``、``追踪/逐章记录``
+      - 通配符: ``*.bak.md``、``第001章*``、``*AI修复*``
+    """
+    if not raw:
+        return []
+    if isinstance(raw, str):
+        parts = re.split(r"[,;；\r\n]+", raw)
+    else:
+        parts = []
+        for item in raw:
+            if isinstance(item, str):
+                parts.extend(re.split(r"[,;；\r\n]+", item))
+    rules: list[str] = []
+    seen: set[str] = set()
+    for p in parts:
+        norm = p.strip().replace("\\", "/").strip("/")
+        if norm and norm not in seen:
+            seen.add(norm)
+            rules.append(norm)
+    return rules
+
+
+def _is_excluded(path: Path, roots: tuple[Path, ...], rules: list[str]) -> bool:
+    """判断文件或目录是否命中排除规则。"""
+    if not rules:
+        return False
+    name_l = path.name.lower()
+    rel_strs: list[str] = []
+    for r in roots:
         try:
-            sub_files = [f for f in sub.iterdir()
-                         if f.is_file() and f.suffix.lower() in exts]
+            rel_strs.append(path.relative_to(r).as_posix().lower())
+        except ValueError:
+            pass
+    for rule in rules:
+        rule_l = rule.lower()
+        if "/" in rule_l:
+            if any(rel == rule_l or fnmatch.fnmatchcase(rel, rule_l) for rel in rel_strs):
+                return True
+        else:
+            if name_l == rule_l or fnmatch.fnmatchcase(name_l, rule_l):
+                return True
+    return False
+
+
+def get_md_files(directory: Path, exclude=None) -> list:
+    """扫描目录下的章节文件（.md / .txt），支持自动切入「正文」、多级子目录递归及排除规则。
+
+    扫描规则:
+    1. 若所选目录下存在「正文」子目录（且未被排除），且根目录直接文件里没有带章节号的
+       文件（例如仅有 AGENTS.md / README.md 等说明文档），自动切入「正文」扫描，
+       避免把「正文-AI修复版」「大纲」「设定」「追踪」等非正文文件混进来。
+    2. 跳过以「.」开头的隐藏目录、内置非正文目录（_SKIP_SCAN_DIRS）以及用户配置的排除规则。
+    3. 递归扫描子目录：同级文件按自然序排序，子目录按卷号/自然序排序。
+    """
+    exts = (".md", ".txt")
+    root_dir = Path(directory)
+    rules = parse_exclude_patterns(exclude)
+
+    direct_files = [
+        item for item in root_dir.iterdir()
+        if item.is_file() and item.suffix.lower() in exts
+        and not _is_excluded(item, (root_dir,), rules)
+    ]
+    has_direct_chapter = any(
+        _extract_chapter_num(f.stem) is not None for f in direct_files
+    )
+    body_dir = root_dir / "正文"
+    scan_dir = root_dir
+    if (
+        not has_direct_chapter
+        and body_dir.is_dir()
+        and not _is_excluded(body_dir, (root_dir,), rules)
+    ):
+        scan_dir = body_dir
+
+    roots = (root_dir,) if scan_dir == root_dir else (root_dir, scan_dir)
+
+    def _walk(cur_dir: Path) -> list[Path]:
+        files: list[Path] = []
+        subdirs: list[Path] = []
+        try:
+            entries = list(cur_dir.iterdir())
         except OSError:
-            logger.warning(f"无法访问子文件夹: {sub.name}")
-            continue
-        sub_files.sort(key=natural_sort_key)
-        files.extend(sub_files)
-    return files
+            logger.warning(f"无法访问子文件夹: {cur_dir.name}")
+            return files
+        for item in entries:
+            if item.is_dir():
+                if item.name.startswith(".") or item.name in _SKIP_SCAN_DIRS:
+                    continue
+                if _is_excluded(item, roots, rules):
+                    continue
+                subdirs.append(item)
+            elif item.is_file() and item.suffix.lower() in exts:
+                if _is_excluded(item, roots, rules):
+                    continue
+                files.append(item)
+        files.sort(key=natural_sort_key)
+        # 子文件夹按卷号自然排序（支持第一卷/第二卷/.../第十卷）
+        subdirs.sort(key=_dir_sort_key)
+        for sub in subdirs:
+            files.extend(_walk(sub))
+        return files
+
+    return _walk(scan_dir)
 
 
 def strip_md_formatting(text: str) -> str:
@@ -5876,7 +5953,14 @@ def load_local_chapters(directory, args):
     if not directory.is_dir():
         logger.error(f"目录不存在: {directory}")
         return None
-    files = get_md_files(directory)
+    cli_exclude = getattr(args, "exclude", None)
+    if cli_exclude:
+        exclude = cli_exclude
+    elif cfg.get("exclude_enabled"):
+        exclude = cfg.get("exclude_patterns", "")
+    else:
+        exclude = None
+    files = get_md_files(directory, exclude=exclude)
     if not files:
         logger.warning(f"在 {directory} 及其子文件夹中没有找到 .md/.txt 文件")
         return None
@@ -7195,6 +7279,10 @@ def main():
     up.add_argument(
         "--edit", action="store_true",
         help="修改已有章节 (按章节号匹配, 不可与 --publish/--schedule 同时使用)",
+    )
+    up.add_argument(
+        "--exclude", action="append", metavar="PATTERN",
+        help="排除指定文件夹或文件（支持名称、相对路径或通配符，可重复传入或用逗号分隔）",
     )
 
     # remap: 章节重排（按位置重装内容，消掉中段缺口；默认只动未公开段）
